@@ -1,4 +1,6 @@
-# Kanau
+# 叶 Kanau
+
+> **叶** (*kanau*): "to come true". As in 夢が叶う, "a dream comes true".
 
 A local-only study harness for the **MEXT scholarship exam, Research Student category, English and Japanese**.
 
