@@ -120,6 +120,25 @@ const TRACK_LABEL: Record<ExamTrack, string> = {
   science: "science (B, 理科系)",
 }
 
+function newProfile(): string {
+  return `---
+kind: profile
+created: ${localTimestamp()}
+author: app
+derived: false
+exam: { name: MEXT, category: research-student, date: 2027-06 }
+english: { assessed: false, level: null, weak: [] }
+japanese: { assessed: false, jlpt: null, weak: [] }
+---
+
+# Profile
+
+## Goal
+
+Pass the English and Japanese tests of the MEXT scholarship exam (Research Student category).
+`
+}
+
 export async function getProfileForm(): Promise<ProfileForm> {
   "use server"
   const src = await readText("profile.md")
@@ -134,8 +153,8 @@ export async function saveProfile(form: ProfileForm): Promise<void> {
   if (!/^\d{4}-\d{2}(-\d{2})?$/.test(date)) throw new Error("Exam date must be YYYY-MM or YYYY-MM-DD")
   const track = form.track
   if (track !== "" && track !== "humanities" && track !== "science") throw new Error("Track must be humanities or science")
-  const src = await readText("profile.md")
-  if (!src) throw new Error("study/profile.md is missing")
+  // A fresh clone has no profile (study/ is gitignored), so the first save creates it.
+  const src = (await readText("profile.md")) ?? newProfile()
   const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(src)
   if (!m) throw new Error("profile.md has no frontmatter")
   // Edit through the YAML document so comments and layout survive.
