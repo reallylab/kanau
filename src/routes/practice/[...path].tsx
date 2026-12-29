@@ -42,7 +42,7 @@ export default function PracticePage(props: RouteProps<"/practice/*path">) {
         }
       >
         {(s) => (
-          <div class="flex flex-col gap-6">
+          <div class="flex flex-col gap-8">
             <header class="flex flex-col gap-2">
               <p class="text-label-12 uppercase text-gray-900">
                 {String(s().frontmatter.subject ?? "")} · {String(s().frontmatter.kind ?? "practice")} ·{" "}
@@ -77,53 +77,55 @@ function QuestionCard(props: { path: string; question: Question }) {
   return (
     <section
       id={props.question.id}
-      class="flex flex-col gap-4 material-medium p-5 sm:p-6"
+      class="scroll-mt-20 overflow-hidden rounded-xl border border-gray-alpha-500 bg-gray-100 shadow-[0_2px_2px_rgb(0_0_0/0.16),0_8px_16px_-8px_rgb(0_0_0/0.32)]"
     >
-      <div class="flex items-center justify-between">
+      <div class="flex items-center justify-between border-b border-gray-alpha-400 bg-gray-200 px-5 py-3 sm:px-6">
         <h2 class="text-heading-16">{props.question.label}</h2>
         <StatusBadge status={props.question.status} />
       </div>
-      <Markdown html={props.question.promptHtml} />
-      <Switch>
-        <Match when={props.question.status === "open"}>
-          <AnswerForm path={props.path} question={props.question} />
-        </Match>
-        <Match when={props.question.answer}>
-          {(answer) => (
-            <div class="flex flex-col gap-4">
-              <AnswerView
-                response={answer().response}
-                confidence={answer().confidence}
-                justification={answer().justification}
-                options={props.question.options}
-              />
-              <Show when={props.question.status !== "graded"}>
-                <GradingState path={props.path} question={props.question} />
-              </Show>
-              <Show when={props.question.feedbackHtml}>
-                {(html) => (
-                  <div class="rounded-md border border-gray-alpha-400 bg-background-200 p-4">
-                    <p class="mb-2 text-label-12 font-medium uppercase text-gray-900">Feedback</p>
-                    <Markdown html={html()} />
-                  </div>
-                )}
-              </Show>
-              <Show when={props.question.verificationHtml}>
-                {(html) => (
-                  <details class="rounded-md border border-gray-alpha-400 px-4 py-3">
-                    <summary class="cursor-pointer text-copy-14 text-gray-900">
-                      Independent verification
-                    </summary>
-                    <div class="pt-3">
+      <div class="flex flex-col gap-4 p-5 sm:p-6">
+        <Markdown html={props.question.promptHtml} />
+        <Switch>
+          <Match when={props.question.status === "open"}>
+            <AnswerForm path={props.path} question={props.question} />
+          </Match>
+          <Match when={props.question.answer}>
+            {(answer) => (
+              <div class="flex flex-col gap-4">
+                <AnswerView
+                  response={answer().response}
+                  confidence={answer().confidence}
+                  justification={answer().justification}
+                  options={props.question.options}
+                />
+                <Show when={props.question.status !== "graded"}>
+                  <GradingState path={props.path} question={props.question} />
+                </Show>
+                <Show when={props.question.feedbackHtml}>
+                  {(html) => (
+                    <div class="rounded-md border border-gray-alpha-400 bg-background-200 p-4">
+                      <p class="mb-2 text-label-12 font-medium uppercase text-gray-900">Feedback</p>
                       <Markdown html={html()} />
                     </div>
-                  </details>
-                )}
-              </Show>
-            </div>
-          )}
-        </Match>
-      </Switch>
+                  )}
+                </Show>
+                <Show when={props.question.verificationHtml}>
+                  {(html) => (
+                    <details class="rounded-md border border-gray-alpha-400 px-4 py-3">
+                      <summary class="cursor-pointer text-copy-14 text-gray-900">
+                        Independent verification
+                      </summary>
+                      <div class="pt-3">
+                        <Markdown html={html()} />
+                      </div>
+                    </details>
+                  )}
+                </Show>
+              </div>
+            )}
+          </Match>
+        </Switch>
+      </div>
     </section>
   )
 }
