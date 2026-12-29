@@ -2,7 +2,7 @@
 
 > **叶** (*kanau*): "to come true". As in 夢が叶う, "a dream comes true".
 
-A local-only study app with an AI tutor. The tutor is a coding agent running on your own machine. It assesses your level first, then writes lessons, practice sets and daily plans, and grades every answer. The web app is where you read its output, answer questions and attach material. Everything is stored as markdown files on your machine.
+A local-only study app with an AI tutor. The tutor is an AI agent running on your own machine. It assesses your level first, then writes lessons, practice sets and daily plans, and grades every answer. The web app is where you read its output, answer questions and attach material. Everything is stored as markdown files on your machine.
 
 ## What you can study
 
