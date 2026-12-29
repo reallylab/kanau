@@ -482,3 +482,13 @@
   background: var(--color-amber-200);
   color: var(--color-amber-900);
 }
+
+/* KaTeX display math: scroll sideways on narrow screens instead of overflowing the card. */
+.math-display {
+  margin-block: 1em;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.katex {
+  font-size: 1.1em;
+}

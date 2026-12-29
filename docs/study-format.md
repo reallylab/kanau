@@ -173,6 +173,7 @@ Never delete a question or an answer. A retry is a new file that links back to t
 
 - **Ruby:** `{base|reading}`, for example `{漢字|かんじ}` or `{汉字|hànzì}`. The app renders it as `<ruby>`. The agent adds readings for characters above the user's current level.
 - Romanisation (romaji, pinyin, …) is only for learners still at the script stage, unless the standard says otherwise.
+- **Math:** LaTeX between dollar signs, rendered with KaTeX. Use `$…$` inline, for example `$E = mc^2$`, and `$$…$$` on its own lines for a displayed equation. Chemistry uses mhchem: `$\ce{2H2 + O2 -> 2H2O}$`. Inline math needs a non-space right after the opening `$` and right before the closing one, so prices like "$5 and $10" stay plain text. Write `\$` for a literal dollar sign. A TeX error shows the source in red instead of breaking the page.
 - Standards may add notation rules for their language.
 
 ## Lessons

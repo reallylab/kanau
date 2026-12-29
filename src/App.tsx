@@ -4,6 +4,7 @@ import { SyncButton, SyncNotice } from "./components/Sync"
 import { ThemeSwitcher } from "./components/ThemeSwitcher"
 import { VaultEvents } from "./lib/vault-events"
 import { Router } from "./router"
+import "katex/dist/katex.min.css"
 import "./index.css"
 
 const NAV = [

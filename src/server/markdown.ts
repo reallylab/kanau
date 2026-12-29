@@ -1,6 +1,8 @@
 // Parses vault markdown (frontmatter + body) and renders it to safe HTML.
 // Format rules: docs/study-format.md
 import path from "node:path"
+import katex from "katex"
+import "katex/contrib/mhchem" // \ce{…} and \pu{…} for chemistry
 import { Marked, type Tokens } from "marked"
 import { parse as parseYaml } from "yaml"
 
@@ -55,10 +57,48 @@ const ruby = {
     `<ruby>${escapeHtml(t.base)}<rt>${escapeHtml(t.reading)}</rt></ruby>`,
 }
 
+// Math (docs/study-format.md §Notation): `$…$` inline, `$$…$$` on its own lines for display. Rendered with
+// KaTeX on the server. `trust` stays off, so TeX can't produce links or raw HTML. A TeX error shows the
+// source in red instead of failing the page.
+function tex(source: string, displayMode: boolean): string {
+  return katex.renderToString(source, { displayMode, throwOnError: false, strict: "ignore", output: "htmlAndMathml" })
+}
+
+const blockMath = {
+  name: "blockMath",
+  level: "block" as const,
+  start: (src: string) => src.match(/^ {0,3}\$\$/m)?.index,
+  tokenizer(src: string) {
+    const m = /^ {0,3}\$\$([\s\S]+?)\$\$[ \t]*(?:\n|$)/.exec(src)
+    if (m) return { type: "blockMath", raw: m[0], text: m[1].trim() }
+    return undefined
+  },
+  renderer: (t: Tokens.Generic) => `<div class="math-display">${tex(t.text, true)}</div>\n`,
+}
+
+// Inline `$x$`: the opening `$` is followed by a non-space and the closing `$` is preceded by a non-space and not
+// followed by a digit, so prices like "$5 and $10" stay text. `\$` is a literal dollar sign.
+const inlineMath = {
+  name: "inlineMath",
+  level: "inline" as const,
+  start: (src: string) => {
+    const i = src.search(/(?<!\\)\$/)
+    return i < 0 ? undefined : i
+  },
+  tokenizer(src: string) {
+    const display = /^\$\$(?!\$)([^\n]+?)\$\$/.exec(src)
+    if (display) return { type: "inlineMath", raw: display[0], text: display[1].trim(), display: true }
+    const m = /^\$(?=\S)((?:\\.|[^\\$\n])+?)(?<=\S)\$(?!\d)/.exec(src)
+    if (m) return { type: "inlineMath", raw: m[0], text: m[1], display: false }
+    return undefined
+  },
+  renderer: (t: Tokens.Generic) => tex(t.text, t.display === true),
+}
+
 export function renderMarkdown(body: string, docPath: string, opts: { breaks?: boolean } = {}): string {
   const md = new Marked({ gfm: true, breaks: opts.breaks ?? false })
   md.use({
-    extensions: [ruby],
+    extensions: [blockMath, inlineMath, ruby],
     walkTokens(token) {
       if (token.type === "link") token.href = resolveHref(token.href, docPath, false)
       if (token.type === "image") token.href = resolveHref(token.href, docPath, true)
