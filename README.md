@@ -2,9 +2,18 @@
 
 > **叶** (*kanau*): "to come true". As in 夢が叶う, "a dream comes true".
 
-A local-only study harness for the **MEXT scholarship exam, Research Student category, English and Japanese**.
+A local-only language study harness. [Claude Code](https://claude.com/claude-code) is the tutor. It assesses your level first, then writes lessons, practice sets and daily plans, and grades every answer. The web app is where you read its output, answer questions and attach material. Everything is stored as markdown files on your machine.
 
-[Claude Code](https://claude.com/claude-code) is the tutor. It assesses your level first, then writes lessons, practice sets and daily plans, and grades every answer. The web app is where you read its output, answer questions and attach material. Everything is stored as markdown files on your machine.
+## Supported exams
+
+| Target | Status |
+|---|---|
+| MEXT scholarship exam, Research Student category (English + Japanese) | ✅ Supported |
+| JLPT (N5–N1) | 🔜 Planned |
+| HSK (Chinese, levels 1–6) | 🔜 Planned |
+| Other languages and exams | 🔜 Planned |
+
+**For now Kanau only supports MEXT.** Support for other languages and exams is planned. You will add your own learning goals in the app, and the tutor will build a target standard for each one.
 
 ## How it works
 
