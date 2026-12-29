@@ -1,6 +1,6 @@
 import { Loading } from "solid-js"
 import { RunsPanel } from "./components/RunsPanel"
-import { SyncButton } from "./components/Sync"
+import { SyncButton, SyncNotice } from "./components/Sync"
 import { ThemeSwitcher } from "./components/ThemeSwitcher"
 import { VaultEvents } from "./lib/vault-events"
 import { Router } from "./router"
@@ -43,6 +43,7 @@ export default function App() {
               </nav>
             </header>
             <main class="mx-auto max-w-4xl px-6 py-8 pb-32">
+              <SyncNotice />
               {/* Route components are code-split: their first load is async. */}
               <Loading fallback={<p class="text-copy-14 text-gray-900">Loading…</p>}>{props.children}</Loading>
             </main>

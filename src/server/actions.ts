@@ -6,6 +6,8 @@ import {
   type Skill,
   type SubjectConfig,
   type SubjectForm,
+  type ConflictChoice,
+  type SyncConflict,
   type SyncResult,
   type SyncSettings,
   type SyncStatus,
@@ -15,7 +17,7 @@ import { loadPractice, questionStatus, writeAnswer } from "./practice.ts"
 import { findSubject, readSubjects, saveSubject as writeSubject } from "./profile.ts"
 import { cancel, enqueue, listRuns } from "./runner.ts"
 import { listShippedStandards, vaultPathOf } from "./standards.ts"
-import { configureSync, disableSync, syncNow, syncStatus } from "./sync.ts"
+import { configureSync, disableSync, listConflicts, resolveConflict, setSyncOnStart, syncNow, syncStatus } from "./sync.ts"
 
 function practicePath(rel: string): string {
   const clean = rel.replace(/^\/+/, "").replace(/^study\//, "")
@@ -156,4 +158,20 @@ export async function turnOffSync(): Promise<SyncStatus> {
 export async function runSync(): Promise<SyncResult> {
   "use server"
   return syncNow()
+}
+
+export async function setSyncStartup(on: boolean): Promise<SyncStatus> {
+  "use server"
+  return setSyncOnStart(on === true)
+}
+
+export async function getSyncConflicts(): Promise<SyncConflict[]> {
+  "use server"
+  return listConflicts()
+}
+
+export async function resolveSyncConflict(copy: string, choice: ConflictChoice): Promise<void> {
+  "use server"
+  if (choice !== "mine" && choice !== "theirs" && choice !== "both") throw new Error("Unknown choice")
+  return resolveConflict(String(copy), choice)
 }

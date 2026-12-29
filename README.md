@@ -54,7 +54,9 @@ You never need to edit files or use a terminal to study. Every action is a contr
 
 ### Sync (optional)
 
-To back up your study folder, or use it on more than one machine, create a **private** git repository (for example `kanau-study`) and paste its URL under **Profile → Sync**. Your study folder becomes its own git repo, and the **Sync** button in the header commits your changes, pulls changes from other machines and pushes. Nothing is sent until you click it. Use an SSH URL with a key this machine already has access to; the app can't type passwords.
+To back up your study folder, or use it on more than one machine, create a **private** git repository (for example `kanau-study`) and paste its URL under **Profile → Sync**. Your study folder becomes its own git repo, and the **Sync** button in the header commits your changes, pulls changes from other machines and pushes. Nothing is sent until you click it, unless you turn on **Sync when the app starts**. Use an SSH URL with a key this machine already has access to; the app can't type passwords.
+
+If you edited the same file on two machines before syncing, sync never gets stuck. Session logs and the review queue merge automatically. For any other file, both versions are kept, and the app asks you to keep one or both.
 
 ### Updating
 

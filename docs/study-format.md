@@ -27,7 +27,14 @@ study/
 
 `references/` holds standards and external source material. Standards that ship with the app live in the code repo under `standards/<pack>/`. When the user picks one on the Profile page, the whole pack is copied into `references/<pack>/`; files that already exist are never overwritten, so the copy is the user's. Source PDFs are never modified. Sidecars and standards use `kind: reference`.
 
-`study/` is not part of the code repo. With the optional Sync it is its own git repository (`study/.git`, plus a `study/.gitignore` written by the app); the remote URL lives in `study/.git/config` and nothing else is stored.
+`study/` is not part of the code repo. With the optional Sync it is its own git repository. The app writes `study/.gitignore` and `study/.gitattributes` if they are missing. Settings live in `study/.git/config`: the `origin` remote and `kanau.syncOnStart`. Nothing else is stored.
+
+**Sync conflicts.** `study/.gitattributes` marks the append-only files (`sessions/*.md`, `review/queue.md`) `merge=union`, so new entries from both machines are kept. Any other file changed on both machines keeps this machine's version at its path and the other machine's beside it as `<name>.conflict-<YYYYMMDD-HHMM>[-n]<ext>`. A file deleted on one machine and changed on the other keeps the changed version. Conflict copies are not parsed as practice sets. The user resolves each one in the app:
+- keep this machine's version (the copy is removed);
+- keep the other machine's (it replaces the original);
+- keep both (the copy is renamed to `<name>.other-<YYYYMMDD-HHMM><ext>`).
+
+Each resolution is logged in the session log.
 
 - `<subject>` is a subject id from `profile.md`: lowercase ASCII, starting with a letter, matching `^[a-z][a-z0-9-]{0,39}$` (e.g. `japanese`, `chinese-hsk-4`). `general` is reserved.
 - Slugs are lowercase ASCII with hyphens.

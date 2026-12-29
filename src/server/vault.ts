@@ -6,6 +6,7 @@ import type { Doc, DirEntry, Entry, PracticeSummary, SubjectConfig, SubjectStatu
 import { mimeOf, readText, resolveStudyPath, statOrNull, walk } from "./fs.ts"
 import { firstHeading, renderMarkdown, splitFrontmatter } from "./markdown.ts"
 import { parseSubjects } from "./profile.ts"
+import { CONFLICT } from "./sync.ts"
 
 function localDate(d = new Date()): string {
   return d.toLocaleDateString("sv-SE") // YYYY-MM-DD in local time
@@ -117,7 +118,7 @@ export async function getToday(): Promise<Today> {
   const date = localDate()
   const profileSrc = await readText("profile.md")
   const fm = profileSrc ? splitFrontmatter(profileSrc).frontmatter : {}
-  const practiceFiles = (await walk("practice")).filter((f) => f.endsWith(".md"))
+  const practiceFiles = (await walk("practice")).filter((f) => f.endsWith(".md") && !CONFLICT.test(f))
   const practice = (await Promise.all(practiceFiles.map(summarizePractice))).filter(
     (p): p is PracticeSummary => p !== null,
   )

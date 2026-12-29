@@ -1,9 +1,18 @@
 import { Input } from "@ui-sdk/solid/input"
 import { Button } from "@ui-sdk/solid/button"
-import { createMemo, createSignal, Loading, Show, useContext } from "solid-js"
+import { Switch, SwitchThumb } from "@ui-sdk/solid/switch"
+import { createMemo, createSignal, For, Loading, Show, useContext } from "solid-js"
 import { VaultVersion } from "../lib/vault-events"
-import type { SyncStatus } from "../lib/vault-types"
-import { getSyncStatus, runSync, setupSync, turnOffSync } from "../server/actions"
+import type { ConflictChoice, SyncStatus } from "../lib/vault-types"
+import {
+  getSyncConflicts,
+  getSyncStatus,
+  resolveSyncConflict,
+  runSync,
+  setSyncStartup,
+  setupSync,
+  turnOffSync,
+} from "../server/actions"
 import { ActionButton } from "./ActionButton"
 import { Badge, buttonAttrs } from "./ui"
 
@@ -34,10 +43,35 @@ function when(iso: string | null): string {
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })
 }
 
-function syncSummary(r: { committed: number; pulled: number }): string {
+function syncSummary(r: { committed: number; pulled: number; conflicts: number }): string {
   const parts = [r.committed ? `${r.committed} ${r.committed === 1 ? "file" : "files"} saved` : "No new changes"]
   if (r.pulled) parts.push(`${r.pulled} ${r.pulled === 1 ? "update" : "updates"} pulled`)
+  if (r.conflicts) {
+    return `${parts.join(", ")}. ${r.conflicts} ${r.conflicts === 1 ? "file was" : "files were"} changed on both machines: both versions were kept. Choose which to keep in Profile → Sync.`
+  }
   return `${parts.join(", ")}. Up to date.`
+}
+
+/** Shown above every page when sync needs the user: conflicts to decide, or a failed sync on start. */
+export function SyncNotice() {
+  const { status } = useSyncStatus()
+  return (
+    <Loading fallback={null}>
+      <Show when={status().conflicts > 0 || status().lastError}>
+        <a
+          href="/profile#sync"
+          class="mb-6 flex items-center gap-3 rounded-md border border-amber-400 bg-amber-100 px-4 py-3 text-copy-14 text-amber-1000 hover:bg-amber-200"
+        >
+          <Badge color="amber">Sync</Badge>
+          <span>
+            {status().conflicts > 0
+              ? `${status().conflicts} ${status().conflicts === 1 ? "file was" : "files were"} changed on two machines. Both versions are kept: choose which to keep →`
+              : `Sync on start failed: ${status().lastError} →`}
+          </span>
+        </a>
+      </Show>
+    </Loading>
+  )
 }
 
 /** Header button: only shown once sync is set up. */
@@ -73,8 +107,15 @@ export function SyncButton() {
             title={`Sync study folder with ${status().remote}`}
           >
             {busy() ? "Syncing…" : "Sync"}
-            <Show when={!busy() && (status().changes > 0 || status().unpushed > 0)}>
-              <Badge color="blue">{status().changes || "•"}</Badge>
+            <Show
+              when={!busy() && (status().conflicts > 0 || status().lastError)}
+              fallback={
+                <Show when={!busy() && (status().changes > 0 || status().unpushed > 0)}>
+                  <Badge color="blue">{status().changes || "•"}</Badge>
+                </Show>
+              }
+            >
+              <Badge color="amber">!</Badge>
             </Show>
           </Button>
           <Show when={message()}>
@@ -103,7 +144,7 @@ export function SyncSettingsPanel() {
   const [done, setDone] = createSignal<string | null>(null)
 
   return (
-    <section class="flex flex-col gap-3">
+    <section id="sync" class="flex scroll-mt-20 flex-col gap-3">
       <div class="flex items-center gap-2">
         <h2 class="text-heading-20">Sync</h2>
         <Badge>Optional</Badge>
@@ -173,10 +214,35 @@ export function SyncSettingsPanel() {
                 </ActionButton>
               </div>
               <Show when={done()}>{(d) => <p class="text-copy-14 text-green-900">{d()}</p>}</Show>
+              <Show when={status().lastError}>
+                {(e) => <p class="text-copy-14 text-red-900">Sync on start failed: {e()}</p>}
+              </Show>
+              <label class="flex items-center gap-3 border-t border-gray-alpha-400 pt-4">
+                <Switch
+                  checked={status().syncOnStart}
+                  onCheckedChange={async (on) => {
+                    await setSyncStartup(on === true)
+                    refresh()
+                  }}
+                >
+                  <SwitchThumb />
+                </Switch>
+                <span class="flex flex-col">
+                  <span class="text-label-14 font-medium">Sync when the app starts</span>
+                  <span class="text-label-12 text-gray-900">
+                    Pulls changes from your other machines before you study. Off by default.
+                  </span>
+                </span>
+              </label>
             </Show>
           </Show>
         </Loading>
       </div>
+      <Loading fallback={null}>
+        <Show when={status().conflicts > 0}>
+          <ConflictList onResolved={refresh} />
+        </Show>
+      </Loading>
     </section>
   )
 }
@@ -229,6 +295,64 @@ function SyncForm(props: { status: SyncStatus; onSaved: () => void; onCancel?: (
           )}
         </Show>
       </div>
+    </div>
+  )
+}
+
+/** Files changed on two machines. Both versions were kept; the user picks one or keeps both. */
+function ConflictList(props: { onResolved: () => void }) {
+  const version = useContext(VaultVersion)
+  const conflicts = createMemo(() => {
+    version()
+    tick()
+    return getSyncConflicts()
+  })
+  const resolve = async (copy: string, choice: ConflictChoice) => {
+    await resolveSyncConflict(copy, choice)
+    props.onResolved()
+  }
+  return (
+    <div class="flex flex-col gap-3 rounded-xl border border-amber-400 bg-amber-100 p-5">
+      <div class="flex flex-col gap-1">
+        <h3 class="text-heading-16 text-amber-1000">Changed on two machines</h3>
+        <p class="text-copy-14 text-amber-1000">
+          The same file was edited here and on another machine before they synced. Both versions are kept. Open them,
+          then choose which to keep. Keeping both saves the other one as a separate file.
+        </p>
+      </div>
+      <ul class="flex flex-col gap-2">
+        <For each={conflicts()}>
+          {(c) => (
+            <li class="material-base flex flex-col gap-3 p-4">
+              <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-label-13">
+                <code class="text-gray-1000">{c.original}</code>
+                <span class="text-gray-900">synced {c.at}</span>
+              </div>
+              <div class="flex flex-wrap gap-x-4 gap-y-1 text-label-13">
+                <Show when={c.originalExists}>
+                  <a href={`/library/${c.original}`} class="text-gray-900 underline hover:text-gray-1000">
+                    This machine's version
+                  </a>
+                </Show>
+                <a href={`/library/${c.copy}`} class="text-gray-900 underline hover:text-gray-1000">
+                  Other machine's version
+                </a>
+              </div>
+              <div class="flex flex-wrap items-start gap-2">
+                <ActionButton size="small" onAction={() => resolve(c.copy, "mine")}>
+                  Keep this machine's
+                </ActionButton>
+                <ActionButton size="small" onAction={() => resolve(c.copy, "theirs")}>
+                  Keep other machine's
+                </ActionButton>
+                <ActionButton size="small" variant="default" onAction={() => resolve(c.copy, "both")}>
+                  Keep both
+                </ActionButton>
+              </div>
+            </li>
+          )}
+        </For>
+      </ul>
     </div>
   )
 }

@@ -190,8 +190,19 @@ export type SyncStatus = {
   lastSync: string | null
   name: string | null
   email: string | null
+  /** sync once when the app (server) starts */
+  syncOnStart: boolean
+  /** conflict copies waiting for the user to decide */
+  conflicts: number
+  /** error from the last sync nobody clicked (sync on start) */
+  lastError: string | null
 }
+
+/** A file changed on two machines: this machine's version at `original`, the other's at `copy`. */
+export type SyncConflict = { copy: string; original: string; originalExists: boolean; at: string }
+
+export type ConflictChoice = "mine" | "theirs" | "both"
 
 export type SyncSettings = { url: string; name?: string; email?: string }
 
-export type SyncResult = { committed: number; pulled: number; pushed: boolean; status: SyncStatus }
+export type SyncResult = { committed: number; pulled: number; pushed: boolean; conflicts: number; status: SyncStatus }

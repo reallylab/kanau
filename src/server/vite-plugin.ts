@@ -21,6 +21,7 @@ import {
 } from "./fs.ts"
 import { getHub } from "./hub.ts"
 import { readSubjects } from "./profile.ts"
+import { syncOnStartup } from "./sync.ts"
 import { listRuns } from "./runner.ts"
 
 const MAX_UPLOAD = 50 * 1024 * 1024
@@ -170,10 +171,13 @@ export function studyVault(): Plugin {
     configureServer(server) {
       server.middlewares.use(middleware)
       server.httpServer?.on("close", close)
+      // Opt-in "Sync when the app starts" (off unless the user turned it on in Profile → Sync).
+      server.httpServer?.once("listening", () => void syncOnStartup())
     },
     configurePreviewServer(server) {
       server.middlewares.use(middleware)
       server.httpServer?.on("close", close)
+      server.httpServer?.once("listening", () => void syncOnStartup())
     },
   }
 }

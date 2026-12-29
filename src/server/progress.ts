@@ -4,6 +4,7 @@ import type { GradedItem, MasteryTopic, Progress } from "../lib/vault-types.ts"
 import { readText, walk } from "./fs.ts"
 import { splitFrontmatter } from "./markdown.ts"
 import { gradedItems } from "./practice.ts"
+import { CONFLICT } from "./sync.ts"
 import { readSubjects } from "./profile.ts"
 
 const TOPIC = /^\s*[-*]\s*\[([^\]]+)\]\s*(.*?)\s*[—–-]+\s*mastery:\s*(\d)\s*\/\s*5(?:\s*[—–-]+\s*last:\s*(\S+))?/i
@@ -30,7 +31,7 @@ export function parseSyllabus(source: string): MasteryTopic[] {
 export async function getProgress(): Promise<Progress> {
   "use server"
   const subjects = await readSubjects()
-  const files = (await walk("practice")).filter((f) => f.endsWith(".md"))
+  const files = (await walk("practice")).filter((f) => f.endsWith(".md") && !CONFLICT.test(f))
   const items: GradedItem[] = []
   for (const file of files) {
     const source = await readText(file)
