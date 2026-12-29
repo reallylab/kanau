@@ -21,7 +21,7 @@ Anything you can describe as a goal. Add a **subject** in the app with a goal, s
 ## How it works
 
 - **Markdown is the database.** All study data lives under `study/`: profile, plans, lessons, practice, answers, feedback, session logs and run transcripts. Logs and answers are append-only, and nothing is ever deleted.
-- **The AI agent runs locally.** The app's server starts headless agent runs that follow the tutor skills (`standard`, `assess`, `plan`, `lesson`, `practice` and `grade`). The agent works only by reading and writing files in `study/`. The app stores no API keys and makes no outbound requests of its own.
+- **The AI agent runs locally.** The app's server starts headless agent runs that follow the tutor skills (`standard`, `assess`, `plan`, `lesson`, `practice` and `grade`). The agent works only by reading and writing files in `study/`. The app stores no API keys and makes no outbound requests of its own, except the optional Sync below when you turn it on.
 - **The agent is replaceable.** Agents plug in through a small adapter in `src/server/agents/`. Today the only one is [Claude Code](https://claude.com/claude-code). [Adding another](CONTRIBUTING.md#adding-an-agent) is welcome.
 - **Standard, then assessment, then teaching.** Each subject gets a standard first, then stays in placement mode until it has been assessed.
 - **Every answer has a confidence level** (0 / 30 / 50 / 70 / 90 / 100) and an optional justification. Feedback addresses both, so you also train calibration.
@@ -50,7 +50,15 @@ You never need to edit files or use a terminal to study. Every action is a contr
 
 ## Privacy
 
-`.gitignore` excludes everything under `study/` except `study/references/`. Your profile, answers, session logs and run transcripts stay on your machine.
+`study/` is gitignored in this repo, so your profile, answers, session logs and run transcripts never end up in it. This repo holds only the app and the shipped standards.
+
+### Sync (optional)
+
+To back up your study folder, or use it on more than one machine, create a **private** git repository (for example `kanau-study`) and paste its URL under **Profile → Sync**. Your study folder becomes its own git repo, and the **Sync** button in the header commits your changes, pulls changes from other machines and pushes. Nothing is sent until you click it. Use an SSH URL with a key this machine already has access to; the app can't type passwords.
+
+### Updating
+
+Your data lives outside the code, so updating is just pulling: `git pull` in a clone, or pull from this repo as `upstream` in a fork. Changes to the file format stay backward compatible.
 
 ## Project layout
 
@@ -64,7 +72,8 @@ src/
 docs/design.md            architecture, flows, roadmap
 docs/study-format.md      the file contract shared by the app and the agent
 CLAUDE.md                 hard rules for the product and for every agent (AGENTS.md points here)
-study/references/         shared standards (MEXT ships as the example)
+standards/                shipped standards (MEXT is the example), copied into study/ when picked
+study/                    your study data (gitignored; can be its own private repo via Sync)
 ```
 
 ## Contributing

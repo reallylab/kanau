@@ -36,7 +36,7 @@ export function ActionButton(props: {
       >
         {props.children}
       </Button>
-      <Show when={error()}>{(e) => <span class="text-label-13 text-red-900">{e()}</span>}</Show>
+      <Show when={error()}>{(e) => <span class="max-w-80 text-label-13 text-red-900">{e()}</span>}</Show>
     </span>
   )
 }

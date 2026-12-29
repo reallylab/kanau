@@ -15,7 +15,7 @@ Read before building: `docs/design.md` (architecture, flows, roadmap) and `docs/
 3. **Every user input is saved verbatim**, including answers, notes, uploaded files and the time they were submitted. The agent must always have full context.
 4. **Never lose or rewrite history.** Session logs and answers are append-only. Do not delete or overwrite files in `study/`. A correction is a new appended entry. The single exception is regenerable derived files, such as indexes, which must be marked `derived: true` in frontmatter.
 5. **Standard, then assessment, then teaching.** A subject's standard (the file named by its `standard` field in `study/profile.md`) must exist before it is assessed. Until the profile has `assessed: true` for a subject, the app routes that subject to the assessment flow and shows no lessons or practice for it.
-6. **Local only.** The server binds to `localhost`. The app makes no outbound network requests of its own: no CDN, no remote fonts, no analytics. The only route to an LLM is an AI agent CLI running on this machine.
+6. **Local only.** The server binds to `localhost`. The app makes no outbound network requests of its own: no CDN, no remote fonts, no analytics. The only route to an LLM is an AI agent CLI running on this machine. One opt-in exception: **Sync**. When the user has set a git remote for `study/` in the app, clicking Sync runs `git` to pull from and push to that remote. It is off until the user sets it up and never runs on its own.
 7. **The app is the only interface.** The user never edits files in `study/` and never uses a terminal to study. Every action is a control in the app: answering, attaching media, starting an assessment, asking for a plan, lesson or practice, and editing the profile. If a feature needs the user to touch a file or run a command, it is not done.
 8. **The agent is a local CLI, not a direct API.** The app's local server spawns headless agent runs (the *runner*) through an adapter in `src/server/agents/` (default: Claude Code). Runs use the repo as the working directory and follow the tutor skills in `.claude/skills/`. The agent works only by reading and writing `study/`. Each run's transcript is saved as markdown in `study/runs/`. The app never stores API keys.
 9. **Every answer records the user's confidence.** Answering a question means giving:
@@ -57,7 +57,9 @@ Read before building: `docs/design.md` (architecture, flows, roadmap) and `docs/
 
 **Style.** No semicolons, double quotes, named function components, Tailwind classes inline.
 
-**Generality.** Nothing in `src/` may assume a particular subject, language, exam or agent. Subject-specific knowledge belongs in standards under `study/references/`, and agent-specific code belongs in an adapter.
+**Generality.** Nothing in `src/` may assume a particular subject, language, exam or agent. Subject-specific knowledge belongs in standards: shipped ones in `standards/<pack>/`, copied into the user's `study/references/` when picked. Agent-specific code belongs in an adapter.
+
+**Code and study data are separate.** This repo holds only code and shipped standards. `study/` is gitignored here; the user may make it its own private git repo through Sync.
 
 **Done means:**
 - `pnpm build` passes (type-check and build).

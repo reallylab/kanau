@@ -17,7 +17,7 @@ study/
   attachments/2026-12-29/<file>      # raw media
   attachments/2026-12-29/<file>.md   # sidecar note
   references/<subject>/standard.md   # THE target standard for a subject (default path)
-  references/mext/                   # shipped example: MEXT Research Student
+  references/<pack>/                 # a shipped standard pack copied from the repo's standards/<pack>/
     index.md                         # the past papers + source URLs
     standard-english.md
     standard-japanese.md
@@ -25,7 +25,9 @@ study/
     papers/<year>/research-student/<paper>.pdf.md   # sidecar: structure, answers, tags
 ```
 
-`references/` holds standards and external source material. It is the only part of `study/` tracked in git, so standards can be shared and contributed. Source PDFs are never modified and are not committed. Sidecars and standards use `kind: reference`.
+`references/` holds standards and external source material. Standards that ship with the app live in the code repo under `standards/<pack>/`. When the user picks one on the Profile page, the whole pack is copied into `references/<pack>/`; files that already exist are never overwritten, so the copy is the user's. Source PDFs are never modified. Sidecars and standards use `kind: reference`.
+
+`study/` is not part of the code repo. With the optional Sync it is its own git repository (`study/.git`, plus a `study/.gitignore` written by the app); the remote URL lives in `study/.git/config` and nothing else is stored.
 
 - `<subject>` is a subject id from `profile.md`: lowercase ASCII, starting with a letter, matching `^[a-z][a-z0-9-]{0,39}$` (e.g. `japanese`, `chinese-hsk-4`). `general` is reserved.
 - Slugs are lowercase ASCII with hyphens.
@@ -75,7 +77,6 @@ subjects:
 - **The agent owns** `assessed`, `level` and `weak`, and only updates them after an assessment or grading.
 - The body is free notes about goals and preferences, plus dated assessment sections written by the agent.
 
-**Legacy format.** Profiles written before subjects were configurable have top-level `exam: { name, category, date, track }`, `english: {…}` and `japanese: { jlpt, … }` entries. Parsers read them as the subjects `english` and `japanese`, with standards `references/mext/standard-<id>.md`, and `level` read from `level` or `jlpt`. The app converts a legacy profile to the `subjects:` format the first time it edits the profile.
 
 ## Practice / assessment files
 
@@ -124,7 +125,7 @@ Explanation addressing the answer AND the justification...
   - The app sets `answered` on submit.
   - The runner sets `grading` when a run picks the question up.
   - The agent sets `graded` when done.
-**Topic tag** (written by the agent): a hidden `<!-- slug: <topic-slug> -->` comment in the prompt, matching a syllabus slug. The Progress page groups results by it. Older files that wrote `<!-- tag: <slug> · level: … -->` are still read.
+**Topic tag** (written by the agent): a hidden `<!-- slug: <topic-slug> -->` comment in the prompt, matching a syllabus slug. The Progress page groups results by it.
 
 - The set-level `status` is derived: `open` while every question is open, `graded` when all are graded, otherwise `in-progress`.
 
@@ -133,7 +134,7 @@ Explanation addressing the answer AND the justification...
 - `**Response:**`, then the answer on the following lines. Every line is prefixed with `> `, so user text can never be mistaken for a heading. For `choice` questions the response is the option key, e.g. `(b)`.
 - `**Confidence:**` followed by exactly one of `0`, `30`, `50`, `70`, `90`, `100`. It is required.
 - `**Justification:**`, then free text on the following lines, also `> `-prefixed. Nothing follows if none was given.
-- Parsers strip the `> ` prefix. Older files with an inline `**Response:** text` are still read.
+- Parsers strip the `> ` prefix.
 - The app only writes into a question whose status is `open`, and re-checks the file just before saving so it never overwrites a concurrent tutor edit.
 
 **Feedback** (written by the agent):

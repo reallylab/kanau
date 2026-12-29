@@ -2,6 +2,7 @@ import { Input } from "@ui-sdk/solid/input"
 import { Radio, RadioGroup, RadioIndicator } from "@ui-sdk/solid/radio"
 import { createMemo, createSignal, For, Loading, Show, useContext } from "solid-js"
 import { ActionButton } from "../components/ActionButton"
+import { SyncSettingsPanel } from "../components/Sync"
 import { VaultVersion } from "../lib/vault-events"
 import type { SubjectConfig } from "../lib/vault-types"
 import { getProfile, saveSubject } from "../server/actions"
@@ -41,6 +42,7 @@ export default function Profile() {
           <SubjectEditor standards={profile().standards} shipped={profile().shipped} />
         </section>
       </Loading>
+      <SyncSettingsPanel />
       <a href="/library/profile.md" class="text-copy-14 text-gray-900 hover:text-gray-1000">
         View full profile →
       </a>

@@ -1,5 +1,6 @@
 import { Loading } from "solid-js"
 import { RunsPanel } from "./components/RunsPanel"
+import { SyncButton } from "./components/Sync"
 import { ThemeSwitcher } from "./components/ThemeSwitcher"
 import { VaultEvents } from "./lib/vault-events"
 import { Router } from "./router"
@@ -35,7 +36,8 @@ export default function App() {
                     {item.label}
                   </a>
                 ))}
-                <div class="ml-auto">
+                <div class="ml-auto flex items-center gap-2">
+                  <SyncButton />
                   <ThemeSwitcher />
                 </div>
               </nav>

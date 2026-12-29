@@ -4,7 +4,7 @@
 
 Help someone reach a study goal by studying every day with an AI agent as a personal tutor. A goal can be an exam (MEXT, JLPT, HSK, …) or a level without an exam. The tutor needs to know what the user already knows, what they have studied, every answer they have given and every file they have shared.
 
-**Subjects** are the unit of study. The user adds them on the Profile page. Each has a goal, an optional target date and a **standard**: a markdown file under `study/references/` that defines the target (format, level, what is tested, traps, syllabus seed). The repo ships one example, MEXT Research Student English and Japanese, built from the official past papers.
+**Subjects** are the unit of study. The user adds them on the Profile page. Each has a goal, an optional target date and a **standard**: a markdown file under `study/references/` that defines the target (format, level, what is tested, traps, syllabus seed). The repo ships standards in `standards/<pack>/`; one example, MEXT Research Student English and Japanese, is built from the official past papers. Picking a shipped standard copies its pack into `study/references/<pack>/`, because the tutor only reads `study/`.
 
 ## Core idea: a shared study vault
 
@@ -83,7 +83,7 @@ Every graded answer is one data point: the stated confidence and whether it was 
 
 ## Standard (first step, per subject)
 
-A new subject has no standard. Its card offers **Build standard**, which runs the `standard` skill. The skill works from the goal text, any official material the user attached (sample papers, syllabi) and published exam specs. It writes `references/<id>/standard.md` with the format, what is tested, the level, traps, a syllabus seed and practice guidance. Estimates are labelled as estimates. The user can instead point a subject at an existing standard, such as the shipped MEXT ones, on the Profile page.
+A new subject has no standard. Its card offers **Build standard**, which runs the `standard` skill. The skill works from the goal text, any official material the user attached (sample papers, syllabi) and published exam specs. It writes `references/<id>/standard.md` with the format, what is tested, the level, traps, a syllabus seed and practice guidance. Estimates are labelled as estimates. The user can instead point a subject at an existing standard, such as a shipped one from `standards/`, on the Profile page.
 
 ## Assessment (second step, per subject)
 
@@ -125,7 +125,7 @@ Files are uploaded in the app into `study/attachments/YYYY-MM-DD/`. Each one get
 4. ✅ Configurable subjects (goal, date, standard), the `standard` skill, agent adapters.
 5. ✅ Progress page: accuracy over time, confidence calibration, results by topic, syllabus mastery.
 6. Review queue view, plan tuning.
-7. More agent adapters. Shared standards for common exams (JLPT, HSK, …) contributed under `study/references/`.
+7. More agent adapters. Shared standards for common exams (JLPT, HSK, …) contributed under `standards/`.
 
 ## Decisions
 

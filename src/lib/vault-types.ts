@@ -173,3 +173,25 @@ export type Progress = {
   mastery: Record<string, MasteryTopic[]>
 }
 
+// ── Sync (optional; the study folder as its own git repo) ──
+
+export type SyncStatus = {
+  /** git is installed */
+  git: boolean
+  /** study/ is a git repository */
+  repo: boolean
+  /** `origin` remote URL; sync is on when this is set */
+  remote: string | null
+  /** files changed and not yet committed */
+  changes: number
+  /** local commits not yet on the remote */
+  unpushed: number
+  /** time of the newest commit on the remote, i.e. the last successful push or pull (ISO) */
+  lastSync: string | null
+  name: string | null
+  email: string | null
+}
+
+export type SyncSettings = { url: string; name?: string; email?: string }
+
+export type SyncResult = { committed: number; pulled: number; pushed: boolean; status: SyncStatus }

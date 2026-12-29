@@ -19,7 +19,7 @@ The rules people trip over most:
 - **Markdown files in `study/` are the only state.** No database, and no state that can't be rebuilt from `study/`.
 - **History is append-only.** Never delete or rewrite user answers or session logs. A correction is a new entry.
 - **The app is the only interface.** If a feature needs the user to edit a file or run a command, it isn't finished.
-- **Local only.** No CDNs, remote fonts, analytics or network calls from the app.
+- **Local only.** No CDNs, remote fonts, analytics or network calls from the app. The only exception is the opt-in Sync, which runs `git` against the user's own remote when they click it.
 - **Nothing in `src/` may assume a particular subject, language, exam or agent.** Subject knowledge goes in standards, agent knowledge in adapters.
 
 ## Setup
@@ -43,11 +43,11 @@ mkdir -p /tmp/kanau-study
 KANAU_STUDY_DIR=/tmp/kanau-study pnpm dev
 ```
 
-To work with the shipped standards there, copy `study/references/` into the scratch folder.
+Shipped standards come from `standards/`. Picking one on the Profile page copies its pack into the scratch folder.
 
 ### Privacy: never commit study data
 
-`.gitignore` excludes everything under `study/` except `study/references/`. Keep it that way, and never commit:
+`.gitignore` excludes all of `study/`. Keep it that way, and never commit:
 
 - profiles, answers, session logs, run transcripts or attachments;
 - copyrighted source files such as official exam PDFs. Link to where they can be downloaded instead.
@@ -62,14 +62,16 @@ src/
   lib/vault-types.ts        types shared by server and browser
   server/                   Node-only: never import from browser code
     fs.ts                   path-safe, atomic access to study/
-    profile.ts              subjects in profile.md (current and legacy formats)
+    profile.ts              subjects in profile.md
+    standards.ts            shipped standards: list them, copy a pack into the vault
+    sync.ts                 optional Sync: study/ as its own git repo
     practice.ts             parse/write practice files and answers
     vault.ts, actions.ts    server functions called by the pages
     runner.ts               FIFO queue of agent runs, transcripts
     agents/                 agent adapters (see below)
     vite-plugin.ts          SSE live sync, raw file serving, uploads
 .claude/skills/<skill>/     tutor instructions: standard, assess, plan, lesson, practice, grade
-study/references/           shared standards (tracked in git)
+standards/                  shipped standards, one folder per pack (tracked in git)
 ```
 
 Stack (fixed): Solid 2.0 (`solid-js`, `@solidjs/web`), `@solidjs/vite-plugin`, `@solidjs/router` with `filesystem-routing`, Tailwind CSS 4, `@ui-sdk/solid` and TypeScript in strict mode. **Solid 2.0 is not Solid 1.x**: check the types in `node_modules` before using an API from memory. For example, there is no `<A>` component, so use plain `<a href>`.
@@ -88,9 +90,9 @@ Fonts are self-hosted from the `geist` package. Never load them from a CDN.
 
 A standard is one markdown file that tells the tutor what a goal requires. The tutor can build one on demand. A reviewed, shared standard is better: it is accurate from day one, and everyone studying for that goal benefits.
 
-1. Create `study/references/<slug>/standard.md`, for example `study/references/jlpt-n3/standard.md`. Use a lowercase ASCII slug.
+1. Create `standards/<slug>/standard.md`, for example `standards/jlpt-n3/standard.md`. Use a lowercase ASCII slug. Everything in the pack folder (sidecars, notes) is copied into the user's `study/references/<slug>/` when they pick the standard, so keep links inside the pack relative.
 2. Follow the structure in [`.claude/skills/standard/SKILL.md`](.claude/skills/standard/SKILL.md): frontmatter (`kind: reference`, `sources:`), goal and format, what is tested, level, common traps, a **syllabus seed** in the exact line format from `docs/study-format.md` §Syllabus, and practice guidance.
-3. Use [`study/references/mext/standard-japanese.md`](study/references/mext/standard-japanese.md) as a worked example of depth.
+3. Use [`standards/mext/standard-japanese.md`](standards/mext/standard-japanese.md) as a worked example of depth.
 4. **Cite your sources** (the exam body and document title). **Label estimates as estimates.** Never invent pass marks or statistics.
 5. **Copyright:** don't paste whole official papers or large chunks of copyrighted text. Short excerpts for analysis are fine. Link to official downloads instead of committing them.
 6. Add a row to the table in the README's "What you can study" section.
@@ -134,7 +136,7 @@ Skills are plain markdown in `.claude/skills/<name>/SKILL.md`, so any agent can 
 `docs/study-format.md` is a contract between the app and the agent:
 
 - Update the doc **in the same change** as the code.
-- **Old files must keep working.** The parser reads the previous format; see the legacy profile handling in `src/server/profile.ts` for an example.
+- **Old files must keep working.** Once a format has shipped, the parser must still read files written in the previous version.
 
 ## Testing without a real agent
 

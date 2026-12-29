@@ -15,7 +15,7 @@ The standard is **the target** for a subject. Assessment measures the user again
 - If the `standard` file already exists, stop and report that it does. Never overwrite a standard. A revision is a new file (see step 4).
 - The user's notes in the profile body.
 - Attachments for this subject: `study/attachments/**/*.md` with `subject: <id>` (and `general`). Official sample papers, syllabi or textbook pages here are the **best evidence**. Read the attached files themselves (PDFs, images), not just the notes.
-- Existing standards in `study/references/**/standard*.md`, as examples of depth and layout (for instance `references/mext/standard-japanese.md`).
+- Existing standards in `study/references/**/standard*.md`, as examples of depth and layout (for instance `references/mext/standard-japanese.md`, if the user has picked the shipped MEXT standard).
 
 ## 2. Decide what kind of goal this is
 

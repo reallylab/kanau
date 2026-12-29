@@ -6,12 +6,16 @@ import {
   type Skill,
   type SubjectConfig,
   type SubjectForm,
+  type SyncResult,
+  type SyncSettings,
+  type SyncStatus,
 } from "../lib/vault-types.ts"
 import { appendSessionEvent, localTimestamp, readText, statOrNull, walk } from "./fs.ts"
 import { loadPractice, questionStatus, writeAnswer } from "./practice.ts"
 import { findSubject, readSubjects, saveSubject as writeSubject } from "./profile.ts"
 import { cancel, enqueue, listRuns } from "./runner.ts"
 import { listShippedStandards, vaultPathOf } from "./standards.ts"
+import { configureSync, disableSync, syncNow, syncStatus } from "./sync.ts"
 
 function practicePath(rel: string): string {
   const clean = rel.replace(/^\/+/, "").replace(/^study\//, "")
@@ -132,3 +136,24 @@ export async function saveSubject(form: SubjectForm): Promise<SubjectConfig> {
   return saved
 }
 
+// ── Sync (optional) ──
+
+export async function getSyncStatus(): Promise<SyncStatus> {
+  "use server"
+  return syncStatus()
+}
+
+export async function setupSync(settings: SyncSettings): Promise<SyncStatus> {
+  "use server"
+  return configureSync(settings)
+}
+
+export async function turnOffSync(): Promise<SyncStatus> {
+  "use server"
+  return disableSync()
+}
+
+export async function runSync(): Promise<SyncResult> {
+  "use server"
+  return syncNow()
+}
