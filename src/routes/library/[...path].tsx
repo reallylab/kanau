@@ -1,6 +1,7 @@
 import type { RouteProps } from "@solidjs/router"
 import { createMemo, For, Loading, Match, Show, Switch, useContext } from "solid-js"
 import { Markdown } from "../../components/Markdown"
+import { LinkButton } from "../../components/ui"
 import { VaultVersion } from "../../lib/vault-events"
 import type { DirEntry, Doc, Entry, Frontmatter } from "../../lib/vault-types"
 import { readEntry } from "../../server/vault"
@@ -20,7 +21,7 @@ export default function Library(props: RouteProps<"/library/*path">) {
   return (
     <div class="flex flex-col gap-6">
       <Breadcrumbs path={rel()} />
-      <Loading fallback={<p class="text-neutral-400">Loading…</p>}>
+      <Loading fallback={<p class="text-gray-900">Loading…</p>}>
         <EntryView entry={entry()} />
       </Loading>
     </div>
@@ -33,15 +34,15 @@ function Breadcrumbs(props: { path: string }) {
     return parts.map((name, i) => ({ name, path: parts.slice(0, i + 1).join("/") }))
   }
   return (
-    <nav class="flex flex-wrap items-center gap-1 text-sm text-neutral-400">
-      <a href="/library" class="hover:text-neutral-100">
+    <nav class="flex flex-wrap items-center gap-1 text-copy-14 text-gray-900">
+      <a href="/library" class="hover:text-gray-1000">
         study
       </a>
       <For each={crumbs()}>
         {(c) => (
           <>
             <span>/</span>
-            <a href={libraryHref(c.path)} class="hover:text-neutral-100">
+            <a href={libraryHref(c.path)} class="hover:text-gray-1000">
               {c.name}
             </a>
           </>
@@ -69,7 +70,7 @@ function EntryView(props: { entry: Entry }) {
         )}
       </Match>
       <Match when={props.entry.type === "missing"}>
-        <p class="text-neutral-400">
+        <p class="text-gray-900">
           Nothing at <code>study/{props.entry.path}</code>.
         </p>
       </Match>
@@ -79,27 +80,27 @@ function EntryView(props: { entry: Entry }) {
 
 function DirView(props: { entries: DirEntry[] }) {
   return (
-    <Show when={props.entries.length > 0} fallback={<p class="text-neutral-400">Empty folder.</p>}>
-      <ul class="divide-y divide-neutral-800 rounded-lg border border-neutral-800 bg-neutral-900">
+    <Show when={props.entries.length > 0} fallback={<p class="text-gray-900">Empty folder.</p>}>
+      <ul class="divide-y divide-gray-alpha-400 material-base">
         <For each={props.entries}>
           {(e) => (
             <li>
               <a
                 href={libraryHref(e.path)}
-                class="flex items-center justify-between gap-4 px-4 py-2.5 hover:bg-neutral-800/60"
+                class="flex items-center justify-between gap-4 px-4 py-2.5 hover:bg-gray-alpha-100"
               >
                 <span class="flex items-center gap-3">
-                  <span class="w-5 text-center text-neutral-500" aria-hidden="true">
+                  <span class="w-5 text-center text-gray-900" aria-hidden="true">
                     {e.type === "dir" ? "▸" : e.type === "doc" ? "≡" : "◆"}
                   </span>
                   <span>
                     <span class={{ "font-medium": e.type === "dir" }}>{e.title ?? e.name}</span>
                     <Show when={e.title}>
-                      <span class="ml-2 text-xs text-neutral-500">{e.name}</span>
+                      <span class="ml-2 text-label-12 text-gray-900">{e.name}</span>
                     </Show>
                   </span>
                 </span>
-                <span class="flex gap-2 text-xs text-neutral-400">
+                <span class="flex gap-2 text-label-12 text-gray-900">
                   <Show when={e.kind}>
                     <span>{e.kind}</span>
                   </Show>
@@ -131,8 +132,8 @@ function Meta(props: { frontmatter: Frontmatter }) {
       <div class="flex flex-wrap gap-2">
         <For each={items()}>
           {(item) => (
-            <span class="rounded-full bg-neutral-800 px-2.5 py-0.5 text-xs text-neutral-300">
-              <span class="text-neutral-500">{item.k}:</span> {item.v}
+            <span class="rounded-full bg-gray-alpha-200 px-2.5 py-0.5 text-label-12 text-gray-1000">
+              <span class="text-gray-900">{item.k}:</span> {item.v}
             </span>
           )}
         </For>
@@ -143,7 +144,7 @@ function Meta(props: { frontmatter: Frontmatter }) {
 
 function DocView(props: { doc: Doc }) {
   return (
-    <div class="flex flex-col gap-4 rounded-xl border border-neutral-800 bg-neutral-900 p-6 sm:p-8">
+    <div class="flex flex-col gap-4 material-medium p-6 sm:p-8">
       <Meta frontmatter={props.doc.frontmatter} />
       <Show
         when={
@@ -151,12 +152,9 @@ function DocView(props: { doc: Doc }) {
           ["practice", "assessment"].includes(String(props.doc.frontmatter.kind))
         }
       >
-        <a
-          href={`/practice/${props.doc.path.replace(/^practice\//, "")}`}
-          class="self-start rounded-md bg-neutral-100 px-3 py-1.5 text-sm font-medium text-neutral-900 hover:bg-white"
-        >
+        <LinkButton href={`/practice/${props.doc.path.replace(/^practice\//, "")}`} variant="default" size="small">
           Answer in the app →
-        </a>
+        </LinkButton>
       </Show>
       <Markdown html={props.doc.html} />
     </div>
@@ -167,24 +165,24 @@ function FilePreview(props: { path: string; mime: string; size: number }) {
   const name = () => props.path.split("/").pop()
   return (
     <div class="flex flex-col gap-3">
-      <div class="flex items-center justify-between text-sm">
-        <span class="font-medium">{name()}</span>
-        <a href={rawHref(props.path)} target="_blank" class="text-neutral-400 underline hover:text-neutral-100">
+      <div class="flex items-center justify-between text-copy-14">
+        <span class="text-label-14 font-medium">{name()}</span>
+        <a href={rawHref(props.path)} target="_blank" class="text-gray-900 underline hover:text-gray-1000">
           Open file ({Math.ceil(props.size / 1024)} KB)
         </a>
       </div>
       <Switch
-        fallback={<p class="text-sm text-neutral-400">No preview for this file type ({props.mime}).</p>}
+        fallback={<p class="text-copy-14 text-gray-900">No preview for this file type ({props.mime}).</p>}
       >
         <Match when={props.mime === "application/pdf"}>
           <iframe
             src={rawHref(props.path)}
             title={name()}
-            class="h-[80vh] w-full rounded-lg border border-neutral-800 bg-neutral-900"
+            class="h-[80vh] w-full material-base"
           />
         </Match>
         <Match when={props.mime.startsWith("image/")}>
-          <img src={rawHref(props.path)} alt={name()} class="max-h-[80vh] rounded-lg border border-neutral-800" />
+          <img src={rawHref(props.path)} alt={name()} class="max-h-[80vh] rounded-md border border-gray-alpha-400" />
         </Match>
         <Match when={props.mime.startsWith("audio/")}>
           <audio controls src={rawHref(props.path)} class="w-full" />

@@ -43,14 +43,14 @@ export default function Attach() {
   return (
     <div class="flex flex-col gap-6">
       <header class="flex flex-col gap-1">
-        <h1 class="text-2xl font-semibold tracking-tight">Attach material</h1>
-        <p class="text-sm text-neutral-400">
+        <h1 class="text-heading-32">Attach material</h1>
+        <p class="text-copy-14 text-gray-900">
           Photos of notes, textbook pages, PDFs, audio. Saved to <code>study/attachments/</code> with your note so the
           tutor can use them in plans, lessons and practice.
         </p>
       </header>
 
-      <div class="flex flex-col gap-5 rounded-xl border border-neutral-800 bg-neutral-900 p-6">
+      <div class="flex flex-col gap-5 material-medium p-6">
         <FileInput multiple value={files()} onValueChange={(v) => setFiles(v)}>
           <FileInputDropzone>
             <p>Drag and drop files here</p>
@@ -71,8 +71,8 @@ export default function Attach() {
         </FileInput>
 
         <div class="flex flex-col gap-2">
-          <span class="text-sm font-medium">Subject</span>
-          <Loading fallback={<p class="text-sm text-neutral-500">Loading…</p>}>
+          <span class="text-label-14 font-medium">Subject</span>
+          <Loading fallback={<p class="text-copy-14 text-gray-900">Loading…</p>}>
             <SegmentedControl
               aria-label="Subject"
               value={subject()}
@@ -87,14 +87,14 @@ export default function Attach() {
         </div>
 
         <label class="flex flex-col gap-2">
-          <span class="text-sm font-medium">
-            Note <span class="font-normal text-neutral-500">(what is this, what should the tutor do with it?)</span>
+          <span class="text-label-14 font-medium">
+            Note <span class="font-normal text-gray-900">(what is this, what should the tutor do with it?)</span>
           </span>
           <Textarea rows={3} value={note()} onValueChange={(v) => setNote(v)} />
         </label>
 
         <div>
-          <ActionButton solid disabled={files().length === 0} onAction={upload}>
+          <ActionButton variant="default" disabled={files().length === 0} onAction={upload}>
             Save {files().length > 1 ? `${files().length} files` : "file"}
           </ActionButton>
         </div>
@@ -102,12 +102,12 @@ export default function Attach() {
 
       <Show when={saved().length > 0}>
         <section class="flex flex-col gap-2">
-          <h2 class="text-sm font-medium text-neutral-400">Saved</h2>
-          <ul class="flex flex-col gap-1 text-sm">
+          <h2 class="text-label-14 font-medium text-gray-900">Saved</h2>
+          <ul class="flex flex-col gap-1 text-copy-14">
             <For each={saved()}>
               {(p) => (
                 <li>
-                  <a href={`/library/${p}`} class="text-neutral-300 underline hover:text-neutral-50">
+                  <a href={`/library/${p}`} class="text-gray-1000 underline hover:text-gray-1000">
                     {p}
                   </a>
                 </li>
@@ -117,7 +117,7 @@ export default function Attach() {
         </section>
       </Show>
 
-      <a href="/library/attachments" class="text-sm text-neutral-500 hover:text-neutral-200">
+      <a href="/library/attachments" class="text-copy-14 text-gray-900 hover:text-gray-1000">
         All attachments →
       </a>
     </div>

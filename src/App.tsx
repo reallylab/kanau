@@ -16,16 +16,19 @@ export default function App() {
     <VaultEvents>
       <Router>
         {(props) => (
-          <div class="min-h-screen bg-neutral-950 text-neutral-100">
-            <header class="sticky top-0 z-10 border-b border-neutral-800 bg-neutral-950/90 backdrop-blur">
-              <nav class="mx-auto flex max-w-4xl items-center gap-6 px-6 py-3">
-                <a href="/" class="font-semibold tracking-tight text-neutral-50">
+          <div class="min-h-screen bg-background-100 font-sans text-gray-1000">
+            <header class="sticky top-0 z-10 border-b border-gray-alpha-400 bg-background-100/80 backdrop-blur">
+              <nav class="mx-auto flex h-16 max-w-4xl items-center gap-1 px-6">
+                <a href="/" class="mr-4 flex items-center gap-2 text-heading-16">
+                  <span class="text-heading-20" aria-hidden="true">
+                    叶
+                  </span>
                   Kanau
                 </a>
                 {NAV.map((item) => (
                   <a
                     href={item.href}
-                    class="text-sm text-neutral-400 hover:text-neutral-100 data-active:font-medium data-active:text-neutral-50"
+                    class="rounded-md px-3 py-1.5 text-label-14 text-gray-900 transition-colors hover:bg-gray-alpha-200 hover:text-gray-1000 data-active:text-gray-1000"
                   >
                     {item.label}
                   </a>
@@ -34,7 +37,7 @@ export default function App() {
             </header>
             <main class="mx-auto max-w-4xl px-6 py-8 pb-32">
               {/* Route components are code-split: their first load is async. */}
-              <Loading fallback={<p class="text-neutral-500">Loading…</p>}>{props.children}</Loading>
+              <Loading fallback={<p class="text-copy-14 text-gray-900">Loading…</p>}>{props.children}</Loading>
             </main>
             <RunsPanel />
           </div>

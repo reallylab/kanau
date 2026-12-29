@@ -4,11 +4,217 @@
 @import "@ui-sdk/core/web.css" layer(components);
 @plugin "@tailwindcss/typography";
 
+/*
+ * Geist design system (https://vercel.com/geist), dark theme.
+ * Fonts are self-hosted from the `geist` package (CLAUDE.md §1.6: no remote fonts).
+ */
+@font-face {
+  font-family: "Geist";
+  src: url("../node_modules/geist/dist/fonts/geist-sans/Geist-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Geist Mono";
+  src: url("../node_modules/geist/dist/fonts/geist-mono/GeistMono-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/*
+ * Colors: only Geist scales exist, so a stray Tailwind palette class (neutral-800, sky-300…) does nothing.
+ * Steps follow Geist: 100 bg, 200 hover bg, 300 active bg, 400 border, 500 hover border,
+ * 600 active border, 700 high-contrast bg, 800 hover high-contrast bg, 900 secondary text, 1000 primary text.
+ */
+@theme {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-white: #fff;
+  --color-black: #000;
+
+  --color-background-100: hsl(0 0% 4%);
+  --color-background-200: hsl(0 0% 0%);
+
+  --color-gray-100: hsl(0 0% 10%);
+  --color-gray-200: hsl(0 0% 12%);
+  --color-gray-300: hsl(0 0% 16%);
+  --color-gray-400: hsl(0 0% 18%);
+  --color-gray-500: hsl(0 0% 27%);
+  --color-gray-600: hsl(0 0% 53%);
+  --color-gray-700: hsl(0 0% 56%);
+  --color-gray-800: hsl(0 0% 49%);
+  --color-gray-900: hsl(0 0% 63%);
+  --color-gray-1000: hsl(0 0% 93%);
+
+  --color-gray-alpha-100: hsl(0 0% 100% / 0.06);
+  --color-gray-alpha-200: hsl(0 0% 100% / 0.09);
+  --color-gray-alpha-300: hsl(0 0% 100% / 0.13);
+  --color-gray-alpha-400: hsl(0 0% 100% / 0.14);
+  --color-gray-alpha-500: hsl(0 0% 100% / 0.24);
+  --color-gray-alpha-600: hsl(0 0% 100% / 0.51);
+  --color-gray-alpha-700: hsl(0 0% 100% / 0.54);
+  --color-gray-alpha-800: hsl(0 0% 100% / 0.47);
+  --color-gray-alpha-900: hsl(0 0% 100% / 0.61);
+  --color-gray-alpha-1000: hsl(0 0% 100% / 0.92);
+
+  --color-blue-100: hsl(216 50% 12%);
+  --color-blue-200: hsl(214 59% 15%);
+  --color-blue-300: hsl(213 71% 20%);
+  --color-blue-400: hsl(212 78% 23%);
+  --color-blue-500: hsl(211 86% 27%);
+  --color-blue-600: hsl(206 100% 50%);
+  --color-blue-700: hsl(212 100% 48%);
+  --color-blue-800: hsl(212 100% 41%);
+  --color-blue-900: hsl(210 100% 66%);
+  --color-blue-1000: hsl(206 100% 96%);
+
+  --color-red-100: hsl(357 37% 12%);
+  --color-red-200: hsl(357 46% 16%);
+  --color-red-300: hsl(356 54% 22%);
+  --color-red-400: hsl(357 55% 26%);
+  --color-red-500: hsl(357 60% 32%);
+  --color-red-600: hsl(358 75% 47%);
+  --color-red-700: hsl(358 75% 59%);
+  --color-red-800: hsl(358 69% 52%);
+  --color-red-900: hsl(358 100% 69%);
+  --color-red-1000: hsl(353 90% 96%);
+
+  --color-amber-100: hsl(35 100% 8%);
+  --color-amber-200: hsl(32 100% 10%);
+  --color-amber-300: hsl(33 100% 15%);
+  --color-amber-400: hsl(35 100% 17%);
+  --color-amber-500: hsl(35 91% 22%);
+  --color-amber-600: hsl(39 85% 49%);
+  --color-amber-700: hsl(39 100% 57%);
+  --color-amber-800: hsl(35 100% 52%);
+  --color-amber-900: hsl(35 100% 52%);
+  --color-amber-1000: hsl(40 94% 93%);
+
+  --color-green-100: hsl(136 50% 9%);
+  --color-green-200: hsl(137 50% 12%);
+  --color-green-300: hsl(136 50% 14%);
+  --color-green-400: hsl(135 70% 16%);
+  --color-green-500: hsl(135 70% 23%);
+  --color-green-600: hsl(135 70% 34%);
+  --color-green-700: hsl(131 41% 46%);
+  --color-green-800: hsl(132 43% 39%);
+  --color-green-900: hsl(131 43% 57%);
+  --color-green-1000: hsl(136 73% 94%);
+
+  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* Geist type scale: text-heading-*, text-label-*, text-copy-*, text-button-* */
+  --text-heading-32: 2rem;
+  --text-heading-32--line-height: 2.5rem;
+  --text-heading-32--letter-spacing: -0.04em;
+  --text-heading-32--font-weight: 600;
+  --text-heading-24: 1.5rem;
+  --text-heading-24--line-height: 2rem;
+  --text-heading-24--letter-spacing: -0.04em;
+  --text-heading-24--font-weight: 600;
+  --text-heading-20: 1.25rem;
+  --text-heading-20--line-height: 1.625rem;
+  --text-heading-20--letter-spacing: -0.02em;
+  --text-heading-20--font-weight: 600;
+  --text-heading-16: 1rem;
+  --text-heading-16--line-height: 1.5rem;
+  --text-heading-16--letter-spacing: -0.02em;
+  --text-heading-16--font-weight: 600;
+  --text-heading-14: 0.875rem;
+  --text-heading-14--line-height: 1.25rem;
+  --text-heading-14--letter-spacing: -0.02em;
+  --text-heading-14--font-weight: 600;
+
+  --text-label-16: 1rem;
+  --text-label-16--line-height: 1.25rem;
+  --text-label-14: 0.875rem;
+  --text-label-14--line-height: 1.25rem;
+  --text-label-13: 0.8125rem;
+  --text-label-13--line-height: 1rem;
+  --text-label-12: 0.75rem;
+  --text-label-12--line-height: 1rem;
+
+  --text-copy-16: 1rem;
+  --text-copy-16--line-height: 1.5rem;
+  --text-copy-14: 0.875rem;
+  --text-copy-14--line-height: 1.25rem;
+  --text-copy-13: 0.8125rem;
+  --text-copy-13--line-height: 1.125rem;
+
+  --text-button-16: 1rem;
+  --text-button-16--line-height: 1.5rem;
+  --text-button-16--font-weight: 500;
+  --text-button-14: 0.875rem;
+  --text-button-14--line-height: 1.25rem;
+  --text-button-14--font-weight: 500;
+  --text-button-12: 0.75rem;
+  --text-button-12--line-height: 1rem;
+  --text-button-12--font-weight: 500;
+}
+
+/* Geist materials. Surface: base/small 6px, medium/large 12px. Floating: menu/modal 12px. */
+@utility material-base {
+  border-radius: 6px;
+  border: 1px solid var(--color-gray-alpha-400);
+  background: var(--color-background-100);
+}
+@utility material-small {
+  border-radius: 6px;
+  border: 1px solid var(--color-gray-alpha-400);
+  background: var(--color-background-100);
+  box-shadow: 0 2px 2px rgb(0 0 0 / 0.16);
+}
+@utility material-medium {
+  border-radius: 12px;
+  border: 1px solid var(--color-gray-alpha-400);
+  background: var(--color-background-100);
+  box-shadow:
+    0 2px 2px rgb(0 0 0 / 0.16),
+    0 8px 8px -8px rgb(0 0 0 / 0.16);
+}
+@utility material-menu {
+  border-radius: 12px;
+  border: 1px solid var(--color-gray-alpha-400);
+  background: var(--color-background-100);
+  box-shadow:
+    0 4px 8px -4px rgb(0 0 0 / 0.32),
+    0 16px 24px -8px rgb(0 0 0 / 0.48);
+}
+
 @layer components {
-  /* Dark mode (CLAUDE.md §2 Theme). ui-sdk's light-dark() tokens follow color-scheme. */
+  /* Dark mode (CLAUDE.md §2 Theme). ui-sdk tokens mapped onto Geist. */
   :root {
     color-scheme: dark;
-    background: var(--color-neutral-950);
+    background: var(--color-background-100);
+    color: var(--color-gray-1000);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+
+    --ui-background: var(--color-background-100);
+    --ui-foreground: var(--color-gray-1000);
+    --ui-muted: var(--color-gray-alpha-200);
+    --ui-muted-foreground: var(--color-gray-900);
+    --ui-border: var(--color-gray-alpha-400);
+    --ui-input: var(--color-gray-alpha-500);
+    --ui-primary: var(--color-gray-1000);
+    --ui-primary-foreground: var(--color-background-100);
+    --ui-destructive: var(--color-red-900);
+    --ui-ring: var(--color-blue-700);
+    --ui-ring-border: var(--color-gray-alpha-600);
+    --ui-radius: 6px;
+    --ui-font-size: 0.875rem;
+    --ui-line-height: 1.25rem;
+    --ui-font-sans: var(--font-sans);
+    --ui-font-mono: var(--font-mono);
+  }
+
+  ::selection {
+    background: var(--color-blue-700);
+    color: var(--color-white);
   }
 
   /* ui-sdk underlines and recolours every <a>. App links are styled with utilities instead;
@@ -17,6 +223,182 @@
     color: inherit;
     text-decoration: none;
   }
+
+  :focus-visible {
+    outline: none;
+    box-shadow:
+      0 0 0 1px var(--color-background-100),
+      0 0 0 3px var(--color-blue-700);
+  }
+
+  /*
+   * Geist Button. Variants via data-variant: default (high contrast), secondary (when absent),
+   * tertiary, error. Sizes via data-size: tiny 24px, small 32px, medium 40px (when absent), large 48px.
+   * `<a data-slot="button">` gets the same look (LinkButton).
+   */
+  [data-slot="button"] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    height: 2.5rem;
+    padding-inline: 0.75rem;
+    border: 0;
+    border-radius: 6px;
+    background: var(--color-background-100);
+    box-shadow: 0 0 0 1px var(--color-gray-alpha-400);
+    color: var(--color-gray-1000);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background 0.15s ease,
+      color 0.15s ease,
+      box-shadow 0.15s ease;
+
+    &:hover:not([data-disabled], :disabled) {
+      background: var(--color-gray-alpha-200);
+    }
+    &:active:not([data-disabled], :disabled) {
+      background: var(--color-gray-alpha-300);
+    }
+
+    &[data-variant="default"] {
+      background: var(--color-gray-1000);
+      box-shadow: none;
+      color: var(--color-background-100);
+      &:hover:not([data-disabled], :disabled) {
+        background: hsl(0 0% 80%);
+      }
+    }
+    &[data-variant="tertiary"] {
+      background: transparent;
+      box-shadow: none;
+    }
+    &[data-variant="error"] {
+      background: var(--color-red-800);
+      box-shadow: none;
+      color: var(--color-white);
+      &:hover:not([data-disabled], :disabled) {
+        background: var(--color-red-700);
+      }
+    }
+
+    &[data-size="small"] {
+      height: 2rem;
+      padding-inline: 0.5rem;
+    }
+    &[data-size="tiny"] {
+      height: 1.5rem;
+      padding-inline: 0.375rem;
+      font-size: 0.75rem;
+      line-height: 1rem;
+    }
+    &[data-size="large"] {
+      height: 3rem;
+      padding-inline: 0.875rem;
+      font-size: 1rem;
+      line-height: 1.5rem;
+      border-radius: 8px;
+    }
+
+    &:is([data-disabled], :disabled) {
+      background: var(--color-gray-100);
+      box-shadow: 0 0 0 1px var(--color-gray-400);
+      color: var(--color-gray-700);
+      cursor: not-allowed;
+    }
+
+    &:focus-visible {
+      box-shadow:
+        0 0 0 1px var(--color-background-100),
+        0 0 0 3px var(--color-blue-700);
+    }
+  }
+
+  /* Geist Input: 40px, 6px radius, hairline border, soft ring on focus. */
+  :is([data-slot="input"], [data-slot="textarea"]) {
+    height: 2.5rem;
+    padding-inline: 0.75rem;
+    border: 0;
+    border-radius: 6px;
+    background: var(--color-background-100);
+    box-shadow: 0 0 0 1px var(--color-gray-alpha-400);
+    font-size: 0.875rem;
+    transition: box-shadow 0.15s ease;
+
+    &::placeholder {
+      color: var(--color-gray-700);
+    }
+    &:hover:not(:focus-visible) {
+      box-shadow: 0 0 0 1px var(--color-gray-alpha-500);
+    }
+    &:focus-visible {
+      box-shadow:
+        0 0 0 1px var(--color-gray-alpha-600),
+        0 0 0 4px var(--color-gray-alpha-300);
+    }
+  }
+  [data-slot="textarea"] {
+    height: auto;
+    padding-block: 0.625rem;
+    line-height: 1.25rem;
+  }
+
+  /* Geist Radio: filled dot when checked. */
+  [data-slot="radio"] {
+    border-color: var(--color-gray-700);
+    background: var(--color-background-100);
+    &[data-checked] {
+      border-color: var(--color-gray-1000);
+      background: var(--color-gray-1000);
+    }
+  }
+  [data-slot="radio-indicator"] {
+    width: 0.375rem;
+    height: 0.375rem;
+    background: var(--color-background-100);
+  }
+
+  /* Segmented control in the look of Geist's Switch (tab-style toggle group). */
+  [data-slot="segmented-control"] {
+    padding: 4px;
+    gap: 0;
+    border: 1px solid var(--color-gray-alpha-400);
+    border-radius: 8px;
+    background: var(--color-background-100);
+  }
+  [data-slot="segmented-control-item"] {
+    height: 2rem;
+    padding-inline: 0.75rem;
+    border-radius: 4px;
+    color: var(--color-gray-900);
+    font-size: 0.875rem;
+    &:is(:hover, [data-checked]) {
+      color: var(--color-gray-1000);
+    }
+  }
+  [data-slot="segmented-control-indicator"] {
+    border: 0;
+    border-radius: 4px;
+    background: var(--color-gray-300);
+  }
+
+  /* File input dropzone in Geist's dashed-border style. */
+  [data-slot="file-input-dropzone"] {
+    border: 1px dashed var(--color-gray-alpha-500);
+    border-radius: 12px;
+    background: var(--color-background-200);
+  }
+  [data-slot="file-input-item"] {
+    border-radius: 6px;
+    border-color: var(--color-gray-alpha-400);
+  }
+  [data-slot="hint"] {
+    color: var(--color-gray-900);
+  }
 }
 
 /* Nothing picked yet: ui-sdk leaves the indicator unmeasured, hide it. */
@@ -24,29 +406,55 @@
   display: none;
 }
 
+/* Markdown in Geist colors (prose-invert reads these). */
+.prose {
+  --tw-prose-invert-body: var(--color-gray-1000);
+  --tw-prose-invert-headings: var(--color-gray-1000);
+  --tw-prose-invert-lead: var(--color-gray-900);
+  --tw-prose-invert-links: var(--color-blue-900);
+  --tw-prose-invert-bold: var(--color-gray-1000);
+  --tw-prose-invert-counters: var(--color-gray-900);
+  --tw-prose-invert-bullets: var(--color-gray-600);
+  --tw-prose-invert-hr: var(--color-gray-alpha-400);
+  --tw-prose-invert-quotes: var(--color-gray-1000);
+  --tw-prose-invert-quote-borders: var(--color-gray-alpha-400);
+  --tw-prose-invert-captions: var(--color-gray-900);
+  --tw-prose-invert-code: var(--color-gray-1000);
+  --tw-prose-invert-pre-code: var(--color-gray-1000);
+  --tw-prose-invert-pre-bg: var(--color-background-200);
+  --tw-prose-invert-th-borders: var(--color-gray-alpha-500);
+  --tw-prose-invert-td-borders: var(--color-gray-alpha-400);
+}
+.prose pre {
+  border: 1px solid var(--color-gray-alpha-400);
+  border-radius: 6px;
+}
+
 /* Furigana from `{漢字|かんじ}` */
 .prose rt {
   font-size: 0.6em;
-  color: var(--color-neutral-400);
+  color: var(--color-gray-900);
 }
 
-/* Question status badges on rendered headings: `## Q1 {#q1 type=choice status=graded}` */
+/* Question status badges on rendered headings: `## Q1 {#q1 type=choice status=graded}` (Geist subtle badge). */
 .prose h2[data-status]::after {
   content: attr(data-status);
   margin-left: 0.75rem;
-  padding: 0.1rem 0.5rem;
+  padding: 0 0.5rem;
   border-radius: 9999px;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
+  line-height: 1.25rem;
   font-weight: 500;
+  letter-spacing: 0;
   vertical-align: middle;
-  background: var(--color-neutral-800);
-  color: var(--color-neutral-300);
+  background: var(--color-gray-200);
+  color: var(--color-gray-1000);
 }
 .prose h2[data-status="graded"]::after {
-  background: --alpha(var(--color-emerald-500) / 20%);
-  color: var(--color-emerald-300);
+  background: var(--color-green-200);
+  color: var(--color-green-900);
 }
 .prose h2[data-status="grading"]::after {
-  background: --alpha(var(--color-amber-500) / 20%);
-  color: var(--color-amber-300);
+  background: var(--color-amber-200);
+  color: var(--color-amber-900);
 }

@@ -19,17 +19,17 @@ export default function Profile() {
   return (
     <div class="flex flex-col gap-6">
       <header class="flex flex-col gap-1">
-        <h1 class="text-2xl font-semibold tracking-tight">Profile</h1>
-        <p class="text-sm text-neutral-400">
+        <h1 class="text-heading-32">Profile</h1>
+        <p class="text-copy-14 text-gray-900">
           What you are studying and why. Levels and weak areas are set by the tutor after assessment.
         </p>
       </header>
-      <Loading fallback={<p class="text-neutral-500">Loading…</p>}>
+      <Loading fallback={<p class="text-gray-900">Loading…</p>}>
         <section class="flex flex-col gap-3">
-          <h2 class="text-lg font-semibold">Subjects</h2>
+          <h2 class="text-heading-20">Subjects</h2>
           <Show
             when={profile().subjects.length > 0}
-            fallback={<p class="text-sm text-neutral-500">No subjects yet. Add your first one below.</p>}
+            fallback={<p class="text-copy-14 text-gray-900">No subjects yet. Add your first one below.</p>}
           >
             <For each={profile().subjects}>
               {(s) => <SubjectEditor subject={s} standards={profile().standards} />}
@@ -37,11 +37,11 @@ export default function Profile() {
           </Show>
         </section>
         <section class="flex flex-col gap-3">
-          <h2 class="text-lg font-semibold">Add a subject</h2>
+          <h2 class="text-heading-20">Add a subject</h2>
           <SubjectEditor standards={profile().standards} />
         </section>
       </Loading>
-      <a href="/library/profile.md" class="text-sm text-neutral-500 hover:text-neutral-200">
+      <a href="/library/profile.md" class="text-copy-14 text-gray-900 hover:text-gray-1000">
         View full profile →
       </a>
     </div>
@@ -77,10 +77,10 @@ function SubjectEditor(props: { subject?: SubjectConfig; standards: string[] }) 
   }
 
   return (
-    <div class="flex flex-col gap-4 rounded-xl border border-neutral-800 bg-neutral-900 p-5">
+    <div class="flex flex-col gap-4 material-medium p-5">
       <Show when={props.subject}>
         {(s) => (
-          <div class="flex items-center justify-between gap-3 text-xs text-neutral-500">
+          <div class="flex items-center justify-between gap-3 text-label-12 text-gray-900">
             <code>{s().id}</code>
             <span>{s().assessed ? `Assessed · level ${s().level ?? "?"}` : "Not assessed yet"}</span>
           </div>
@@ -88,7 +88,7 @@ function SubjectEditor(props: { subject?: SubjectConfig; standards: string[] }) 
       </Show>
       <div class="grid gap-4 sm:grid-cols-2">
         <label class="flex flex-col gap-2">
-          <span class="text-sm font-medium">Name</span>
+          <span class="text-label-14 font-medium">Name</span>
           <Input
             value={name()}
             onValueChange={(v) => {
@@ -99,8 +99,8 @@ function SubjectEditor(props: { subject?: SubjectConfig; standards: string[] }) 
           />
         </label>
         <label class="flex flex-col gap-2">
-          <span class="text-sm font-medium">
-            Target date <span class="font-normal text-neutral-500">(optional)</span>
+          <span class="text-label-14 font-medium">
+            Target date <span class="font-normal text-gray-900">(optional)</span>
           </span>
           <Input
             value={date()}
@@ -113,8 +113,8 @@ function SubjectEditor(props: { subject?: SubjectConfig; standards: string[] }) 
         </label>
       </div>
       <label class="flex flex-col gap-2">
-        <span class="text-sm font-medium">
-          Goal <span class="font-normal text-neutral-500">(what you want to reach)</span>
+        <span class="text-label-14 font-medium">
+          Goal <span class="font-normal text-gray-900">(what you want to reach)</span>
         </span>
         <Input
           value={goal()}
@@ -126,7 +126,7 @@ function SubjectEditor(props: { subject?: SubjectConfig; standards: string[] }) 
         />
       </label>
       <div class="flex flex-col gap-2">
-        <span class="text-sm font-medium">Standard</span>
+        <span class="text-label-14 font-medium">Standard</span>
         <RadioGroup
           aria-label="Standard"
           value={standard()}
@@ -137,31 +137,31 @@ function SubjectEditor(props: { subject?: SubjectConfig; standards: string[] }) 
           class="flex flex-col gap-1"
         >
           <Show when={!editing()}>
-            <label data-slot="label" class="flex items-center gap-3 rounded-md px-2 py-1.5 hover:bg-neutral-800/60">
+            <label data-slot="label" class="flex items-center gap-3 rounded-md px-2 py-1.5 hover:bg-gray-alpha-100">
               <Radio value={NEW_STANDARD}>
                 <RadioIndicator />
               </Radio>
-              <span class="text-sm">Have the tutor build a new one from my goal</span>
+              <span class="text-copy-14">Have the tutor build a new one from my goal</span>
             </label>
           </Show>
           <For each={options()}>
             {(path) => (
-              <label data-slot="label" class="flex items-center gap-3 rounded-md px-2 py-1.5 hover:bg-neutral-800/60">
+              <label data-slot="label" class="flex items-center gap-3 rounded-md px-2 py-1.5 hover:bg-gray-alpha-100">
                 <Radio value={path}>
                   <RadioIndicator />
                 </Radio>
-                <code class="text-xs text-neutral-300">{path}</code>
+                <code class="text-label-12 text-gray-1000">{path}</code>
               </label>
             )}
           </For>
         </RadioGroup>
       </div>
       <div class="flex items-center gap-3">
-        <ActionButton solid disabled={!name().trim()} onAction={save}>
+        <ActionButton variant="default" disabled={!name().trim()} onAction={save}>
           {editing() ? "Save" : "Add subject"}
         </ActionButton>
         <Show when={saved()}>
-          <span class="text-sm text-emerald-300">Saved</span>
+          <span class="text-copy-14 text-green-900">Saved</span>
         </Show>
       </div>
     </div>

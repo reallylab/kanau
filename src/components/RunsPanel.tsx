@@ -1,15 +1,16 @@
-import { Button } from "@ui-sdk/solid/button"
 import { createMemo, createSignal, For, Show, useContext } from "solid-js"
 import { RunnerState } from "../lib/vault-events"
 import type { Run } from "../lib/vault-types"
 import { cancelRun } from "../server/actions"
+import { ActionButton } from "./ActionButton"
+import { Badge, type BadgeColor } from "./ui"
 
-const STATUS_STYLE: Record<Run["status"], string> = {
-  queued: "bg-neutral-800 text-neutral-300",
-  running: "bg-sky-500/20 text-sky-300",
-  done: "bg-emerald-500/20 text-emerald-300",
-  failed: "bg-red-500/20 text-red-300",
-  cancelled: "bg-neutral-800 text-neutral-500",
+const STATUS_COLOR: Record<Run["status"], BadgeColor> = {
+  queued: "gray",
+  running: "blue",
+  done: "green",
+  failed: "red",
+  cancelled: "gray",
 }
 
 /** Floating tutor-run queue: what the AI agent is doing right now and what's waiting. */
@@ -26,24 +27,24 @@ export function RunsPanel() {
 
   return (
     <Show when={runs().length > 0}>
-      <aside class="fixed bottom-4 right-4 z-20 w-96 max-w-[calc(100vw-2rem)] rounded-xl border border-neutral-800 bg-neutral-900/95 shadow-2xl backdrop-blur">
+      <aside class="material-menu fixed right-4 bottom-4 z-20 w-96 max-w-[calc(100vw-2rem)]">
         <button
           type="button"
-          class="flex w-full items-center justify-between px-4 py-3 text-left text-sm"
+          class="flex h-12 w-full items-center justify-between rounded-xl px-4 text-left text-label-14"
           onClick={() => setOpen((o) => !o)}
         >
-          <span class="font-medium">
+          <span class="flex items-center gap-2 font-medium">
             Tutor
-            <Show when={active().length > 0} fallback={<span class="ml-2 text-neutral-500">idle</span>}>
-              <span class="ml-2 text-sky-300">
+            <Show when={active().length > 0} fallback={<span class="font-normal text-gray-900">idle</span>}>
+              <Badge color="blue">
                 {active().length} {active().length === 1 ? "run" : "runs"} active
-              </span>
+              </Badge>
             </Show>
           </span>
-          <span class="text-neutral-500">{open() ? "▾" : "▴"}</span>
+          <span class="text-gray-900">{open() ? "▾" : "▴"}</span>
         </button>
         <Show when={open()}>
-          <ul class="flex max-h-80 flex-col gap-2 overflow-y-auto border-t border-neutral-800 p-3">
+          <ul class="flex max-h-80 flex-col gap-2 overflow-y-auto border-t border-gray-alpha-400 p-2">
             <For each={[...active(), ...recent()]}>{(run) => <RunRow run={run} />}</For>
           </ul>
         </Show>
@@ -54,29 +55,27 @@ export function RunsPanel() {
 
 function RunRow(props: { run: Run }) {
   return (
-    <li class="flex flex-col gap-1 rounded-lg bg-neutral-950/60 px-3 py-2 text-sm">
+    <li class="flex flex-col gap-1.5 rounded-md bg-background-200 px-3 py-2.5 text-label-14">
       <div class="flex items-center justify-between gap-2">
         <span class="truncate font-medium">{props.run.label}</span>
-        <span class={["shrink-0 rounded-full px-2 py-0.5 text-xs", STATUS_STYLE[props.run.status]]}>
-          {props.run.status}
-        </span>
+        <Badge color={STATUS_COLOR[props.run.status]}>{props.run.status}</Badge>
       </div>
       <Show when={props.run.status === "running"}>
-        <p class="truncate text-xs text-neutral-400">
-          {props.run.step} <span class="text-neutral-600">· step {props.run.steps}</span>
+        <p class="truncate text-label-12 text-gray-900">
+          {props.run.step} <span class="font-mono text-gray-700">· step {props.run.steps}</span>
         </p>
       </Show>
       <Show when={props.run.error}>
-        <p class="line-clamp-3 text-xs text-red-300">{props.run.error}</p>
+        <p class="line-clamp-3 text-label-12 text-red-900">{props.run.error}</p>
       </Show>
-      <div class="flex items-center gap-3 text-xs">
+      <div class="flex items-center gap-3 text-label-12">
         <Show when={props.run.status === "queued" || props.run.status === "running"}>
-          <Button class="h-6! px-2! text-xs!" onClick={() => cancelRun(props.run.id)}>
+          <ActionButton size="tiny" onAction={() => cancelRun(props.run.id)}>
             Cancel
-          </Button>
+          </ActionButton>
         </Show>
         <Show when={props.run.transcript}>
-          <a href={`/library/${props.run.transcript}`} class="text-neutral-400 hover:text-neutral-100">
+          <a href={`/library/${props.run.transcript}`} class="text-gray-900 hover:text-gray-1000">
             Transcript
           </a>
         </Show>

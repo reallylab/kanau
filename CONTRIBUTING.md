@@ -76,6 +76,14 @@ Stack (fixed): Solid 2.0 (`solid-js`, `@solidjs/web`), `@solidjs/vite-plugin`, `
 
 Code style: no semicolons, double quotes, named function components, Tailwind classes inline, and use `@ui-sdk/solid` components before hand-rolled ones. Add a dependency only when it clearly earns its place.
 
+Design: the UI follows Vercel's [Geist](https://vercel.com/geist) design system, dark theme, with the tokens defined in `src/index.css`. Only Geist colors exist, so Tailwind's default palette classes such as `neutral-800` silently do nothing.
+- Colors: `background-100`/`200`, plus `gray`, `gray-alpha`, `blue`, `red`, `amber` and `green` at steps 100–1000. Use 900 for secondary text and 1000 for primary text.
+- Type: `text-heading-*`, `text-label-*`, `text-copy-*`, `text-button-*`.
+- Surfaces: `material-base`, `material-medium`, `material-menu`.
+- Components: `ActionButton` takes `variant` (`default`, `secondary`, `tertiary`, `error`) and `size`. `LinkButton` and `Badge` are in `src/components/ui.tsx`.
+
+Fonts are self-hosted from the `geist` package. Never load them from a CDN.
+
 ## Contributing a standard
 
 A standard is one markdown file that tells the tutor what a goal requires. The tutor can build one on demand. A reviewed, shared standard is better: it is accurate from day one, and everyone studying for that goal benefits.
@@ -143,9 +151,34 @@ chmod +x /tmp/fake-claude
 KANAU_STUDY_DIR=/tmp/kanau-study CLAUDE_BIN=/tmp/fake-claude pnpm dev
 ```
 
+## Commit messages
+
+Use [Conventional Commits](https://www.conventionalcommits.org/). Keep messages short and only capture what matters.
+
+```
+<type>(<optional scope>): <what changed, imperative, lowercase, no period>
+
+<optional body: why, or anything non-obvious; a few short lines at most>
+```
+
+- **Types:** `feat` (new feature), `fix` (bug fix), `docs`, `style` (formatting only), `refactor`, `perf`, `test`, `build` (dependencies, tooling), `chore`.
+- **Scopes** (optional): `ui`, `server`, `agents`, `skills`, `format`, `standards`.
+- Keep the subject line under about 72 characters. Skip the body when the subject says it all.
+- Mark a breaking change with `!`, for example `feat(format)!: …`, and explain it in the body.
+- Don't add co-author or tool attribution trailers.
+
+Examples:
+
+```
+feat(ui): adopt Geist design system
+fix(server): reject undefined id when adding a subject
+docs: add commit message guide
+```
+
 ## Pull request checklist
 
 - [ ] `pnpm build` passes.
+- [ ] Commits follow the [commit message](#commit-messages) format.
 - [ ] No study data or copyrighted files are committed.
 - [ ] Docs are updated: `docs/study-format.md` for format changes, `docs/design.md` for flow changes, README for user-facing changes.
 - [ ] Old `study/` files still load.
