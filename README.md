@@ -4,16 +4,16 @@
 
 A local-only language study harness. [Claude Code](https://claude.com/claude-code) is the tutor. It assesses your level first, then writes lessons, practice sets and daily plans, and grades every answer. The web app is where you read its output, answer questions and attach material. Everything is stored as markdown files on your machine.
 
-## Supported exams
+## What you can study
 
-| Target | Status |
+| Goal | Status |
 |---|---|
 | MEXT scholarship exam, Research Student category (English + Japanese) | ✅ Supported |
 | JLPT (N5–N1) | 🔜 Planned |
 | HSK (Chinese, levels 1–6) | 🔜 Planned |
-| Other languages and exams | 🔜 Planned |
+| General study: any language, any level, with or without an exam | 🔜 Planned |
 
-**For now Kanau only supports MEXT.** Support for other languages and exams is planned. You will add your own learning goals in the app, and the tutor will build a target standard for each one.
+**For now Kanau only supports MEXT.** Other goals are planned, from exam prep to general study without an exam. You will add your own learning goals in the app, and the tutor will build a target standard for each one.
 
 ## How it works
 
@@ -44,13 +44,9 @@ Open the printed `localhost` URL. Then:
 
 You never need to edit files or use a terminal to study. Every action is a control in the app.
 
-### Past-paper PDFs
-
-The official PDFs are JASSO material, so they are **not** in this repo. The analysis notes (`*.pdf.md`) and the standards are. To restore the PDFs, download the Research Student papers and answer keys from the [MEXT examination page](https://www.studyinjapan.go.jp/en/planning/scholarships/mext-scholarships/examination.html). Save them under `study/references/mext/papers/<year>/research-student/` using the names listed in `study/references/mext/index.md`.
-
 ## Privacy
 
-`.gitignore` excludes everything under `study/` except `study/references/` (and the PDFs within it). Your profile, answers, session logs and run transcripts stay on your machine.
+`.gitignore` excludes everything under `study/` except `study/references/`. Your profile, answers, session logs and run transcripts stay on your machine.
 
 ## Project layout
 
