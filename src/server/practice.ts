@@ -152,8 +152,7 @@ export function gradedItems(rel: string, source: string): GradedItem[] {
       confidence: answer?.confidence ?? null,
       result,
       calibration: /\*\*Calibration:\*\*\s*([\w-]+)/i.exec(feedback)?.[1]?.toLowerCase() ?? null,
-      // `slug:` per the skills; early assessment files wrote `tag:` instead.
-      slug: /<!--[^>]*?\b(?:slug|tag):\s*([\w-]+)/.exec(parts.prompt)?.[1] ?? null,
+      slug: /<!--\s*slug:\s*([\w-]+)\s*-->/.exec(parts.prompt)?.[1] ?? null,
     })
   }
   return items

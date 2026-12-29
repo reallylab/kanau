@@ -32,13 +32,13 @@ export default function Profile() {
             fallback={<p class="text-copy-14 text-gray-900">No subjects yet. Add your first one below.</p>}
           >
             <For each={profile().subjects}>
-              {(s) => <SubjectEditor subject={s} standards={profile().standards} />}
+              {(s) => <SubjectEditor subject={s} standards={profile().standards} shipped={profile().shipped} />}
             </For>
           </Show>
         </section>
         <section class="flex flex-col gap-3">
           <h2 class="text-heading-20">Add a subject</h2>
-          <SubjectEditor standards={profile().standards} />
+          <SubjectEditor standards={profile().standards} shipped={profile().shipped} />
         </section>
       </Loading>
       <a href="/library/profile.md" class="text-copy-14 text-gray-900 hover:text-gray-1000">
@@ -49,7 +49,7 @@ export default function Profile() {
 }
 
 /** Edits an existing subject when `subject` is given, otherwise adds a new one. */
-function SubjectEditor(props: { subject?: SubjectConfig; standards: string[] }) {
+function SubjectEditor(props: { subject?: SubjectConfig; standards: string[]; shipped: string[] }) {
   const editing = () => props.subject !== undefined
   const [name, setName] = createSignal(() => props.subject?.name ?? "")
   const [goal, setGoal] = createSignal(() => props.subject?.goal ?? "")
@@ -151,6 +151,17 @@ function SubjectEditor(props: { subject?: SubjectConfig; standards: string[] }) 
                   <RadioIndicator />
                 </Radio>
                 <code class="text-label-12 text-gray-1000">{path}</code>
+              </label>
+            )}
+          </For>
+          <For each={props.shipped}>
+            {(path) => (
+              <label data-slot="label" class="flex items-center gap-3 rounded-md px-2 py-1.5 hover:bg-gray-alpha-100">
+                <Radio value={path}>
+                  <RadioIndicator />
+                </Radio>
+                <code class="text-label-12 text-gray-1000">{path.replace(/^standards\//, "")}</code>
+                <span class="text-label-12 text-gray-900">ships with Kanau, copied into your study folder</span>
               </label>
             )}
           </For>

@@ -172,3 +172,4 @@ export type Progress = {
   /** Syllabus topics by subject id; empty for a subject without a syllabus yet. */
   mastery: Record<string, MasteryTopic[]>
 }
+

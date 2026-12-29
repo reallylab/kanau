@@ -9,9 +9,10 @@ dist
 # Claude Code local settings (machine-specific, may hold permissions)
 .claude/settings.local.json
 
-# Personal study data: everything under study/ except the shared references
-study/*
-!study/references/
-# Past-paper PDFs are JASSO material: keep them local and re-download from
-# studyinjapan.go.jp. The sidecar notes (*.pdf.md) and standards stay tracked.
-study/references/**/*.pdf
+# Personal study data. It never goes in this repo; it can be its own private
+# git repo (the in-app Sync), see README.
+study/
+
+# Source PDFs are copyrighted exam material: keep them local. The sidecar notes
+# (*.pdf.md) and standards are tracked.
+standards/**/*.pdf

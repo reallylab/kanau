@@ -1,16 +1,14 @@
 // profile.md: the user's subjects and goals (docs/study-format.md §profile.md).
-// This module is the only place that understands both the current `subjects:` format
-// and the legacy MEXT format (top-level `exam`, `english`, `japanese`), so old files keep working.
-import { parseDocument, type Document } from "yaml"
+import { isMap, parseDocument, type Document } from "yaml"
 import type { SubjectConfig, SubjectForm } from "../lib/vault-types.ts"
 import { localTimestamp, readText, slugify, writeAtomic } from "./fs.ts"
 import { splitFrontmatter } from "./markdown.ts"
+import { adoptStandard, isShipped } from "./standards.ts"
 
 export const SUBJECT_ID = /^[a-z][a-z0-9-]{0,39}$/
 /** Ids that cannot be subjects: `general` is the attachment bucket for cross-subject material. */
 const RESERVED = new Set(["general"])
 const DATE = /^\d{4}-\d{2}(-\d{2})?$/
-const LEGACY_SUBJECTS: Record<string, string> = { english: "English", japanese: "Japanese" }
 
 function str(v: unknown): string | null {
   return v === undefined || v === null || v === "" ? null : String(v)
@@ -33,37 +31,17 @@ function fromEntry(id: string, raw: unknown): SubjectConfig {
     date: str(s.date),
     standard: str(s.standard) ?? defaultStandardPath(id),
     assessed: s.assessed === true,
-    level: str(s.level ?? s.jlpt),
+    level: str(s.level),
     weak: list(s.weak),
   }
 }
 
-/** Legacy profiles (before subjects were configurable) were MEXT-only. */
-function fromLegacy(fm: Record<string, unknown>): SubjectConfig[] {
-  const exam = (fm.exam ?? {}) as Record<string, unknown>
-  const track = str(exam.track)
-  const goal = exam.name
-    ? `${exam.name} ${String(exam.category ?? "").replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}`.trim() + (track ? `, ${track} track` : "")
-    : null
-  return Object.keys(LEGACY_SUBJECTS)
-    .filter((id) => fm[id] !== undefined)
-    .map((id) => ({
-      ...fromEntry(id, fm[id]),
-      name: LEGACY_SUBJECTS[id],
-      goal: goal ? `${goal}: ${LEGACY_SUBJECTS[id]} test` : null,
-      date: str(exam.date),
-      standard: `references/mext/standard-${id}.md`,
-    }))
-}
-
 export function parseSubjects(fm: Record<string, unknown>): SubjectConfig[] {
   const subjects = fm.subjects
-  if (subjects && typeof subjects === "object" && !Array.isArray(subjects)) {
-    return Object.entries(subjects as Record<string, unknown>)
-      .filter(([id]) => SUBJECT_ID.test(id))
-      .map(([id, raw]) => fromEntry(id, raw))
-  }
-  return fromLegacy(fm)
+  if (!subjects || typeof subjects !== "object" || Array.isArray(subjects)) return []
+  return Object.entries(subjects as Record<string, unknown>)
+    .filter(([id]) => SUBJECT_ID.test(id))
+    .map(([id, raw]) => fromEntry(id, raw))
 }
 
 export async function readSubjects(): Promise<SubjectConfig[]> {
@@ -92,22 +70,17 @@ Free notes about your goals and preferences. The tutor reads this.
 `
 }
 
-/**
- * Edit profile.md through the YAML document so comments and layout survive.
- * A legacy profile is converted to the `subjects:` format on its first edit.
- */
+/** Edit profile.md through the YAML document so comments and layout survive. */
 async function editProfile(change: (doc: Document) => void): Promise<void> {
   const src = (await readText("profile.md")) ?? newProfile()
   const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(src)
   if (!m) throw new Error("profile.md has no frontmatter")
   const doc = parseDocument(m[1])
-  const fm = (doc.toJS() ?? {}) as Record<string, unknown>
-  if (!fm.subjects) {
-    const legacy = fromLegacy(fm)
-    for (const key of ["exam", ...Object.keys(LEGACY_SUBJECTS)]) doc.delete(key)
-    doc.set("subjects", doc.createNode(Object.fromEntries(legacy.map((s) => [s.id, toEntry(s)]))))
-  }
+  if (!doc.has("subjects")) doc.set("subjects", doc.createNode({}))
   change(doc)
+  // A fresh profile has `subjects: {}`; once it has entries, write them as a normal indented block.
+  const subjects = doc.get("subjects", true)
+  if (isMap(subjects)) subjects.flow = false
   await writeAtomic("profile.md", src.replace(m[0], `---\n${doc.toString().trimEnd()}\n---`))
 }
 
@@ -130,15 +103,19 @@ function checkForm(form: SubjectForm): { name: string; goal: string | null; date
   const date = form.date.trim() || null
   if (date && !DATE.test(date)) throw new Error("Date must be YYYY-MM or YYYY-MM-DD")
   const standard = form.standard.trim()
-  if (standard && (!/^references\/[\w./-]+\.md$/.test(standard) || standard.includes(".."))) {
-    throw new Error("Standard must be a markdown file under references/")
+  const inVault = /^references\/[\w./-]+\.md$/.test(standard) && !standard.includes("..")
+  if (standard && !inVault && !isShipped(standard)) {
+    throw new Error("Standard must be a markdown file under references/ or a shipped standard")
   }
   return { name, goal: form.goal.trim().slice(0, 300) || null, date, standard }
 }
 
 /** Add a subject, or edit the user-owned fields (name, goal, date, standard) of an existing one. */
 export async function saveSubject(form: SubjectForm): Promise<SubjectConfig> {
-  const { name, goal, date, standard } = checkForm(form)
+  const checked = checkForm(form)
+  const { name, goal, date } = checked
+  // A shipped standard is copied into the vault first (the tutor only reads study/).
+  const standard = isShipped(checked.standard) ? await adoptStandard(checked.standard) : checked.standard
   const existing = await readSubjects()
   let saved: SubjectConfig
   if (form.id) {
@@ -163,12 +140,4 @@ export async function saveSubject(form: SubjectForm): Promise<SubjectConfig> {
     }
   })
   return saved
-}
-
-/** Convert a legacy profile in place without changing anything else. Returns true if it changed. */
-export async function migrateProfile(): Promise<boolean> {
-  const src = await readText("profile.md")
-  if (!src || splitFrontmatter(src).frontmatter.subjects) return false
-  await editProfile(() => {})
-  return true
 }

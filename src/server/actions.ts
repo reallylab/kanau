@@ -11,6 +11,7 @@ import { appendSessionEvent, localTimestamp, readText, statOrNull, walk } from "
 import { loadPractice, questionStatus, writeAnswer } from "./practice.ts"
 import { findSubject, readSubjects, saveSubject as writeSubject } from "./profile.ts"
 import { cancel, enqueue, listRuns } from "./runner.ts"
+import { listShippedStandards, vaultPathOf } from "./standards.ts"
 
 function practicePath(rel: string): string {
   const clean = rel.replace(/^\/+/, "").replace(/^study\//, "")
@@ -100,12 +101,19 @@ export async function getRuns(): Promise<Run[]> {
   return listRuns()
 }
 
-export type ProfileData = { subjects: SubjectConfig[]; standards: string[] }
+export type ProfileData = {
+  subjects: SubjectConfig[]
+  /** Standards already in the vault (`references/…`). */
+  standards: string[]
+  /** Standards shipped with the app (`standards/…`) not yet copied into the vault. */
+  shipped: string[]
+}
 
 export async function getProfile(): Promise<ProfileData> {
   "use server"
   const standards = (await walk("references")).filter((f) => /(^|\/)standard[^/]*\.md$/.test(f))
-  return { subjects: await readSubjects(), standards }
+  const shipped = (await listShippedStandards()).filter((s) => !standards.includes(vaultPathOf(s)))
+  return { subjects: await readSubjects(), standards, shipped }
 }
 
 export async function getSubjects(): Promise<SubjectConfig[]> {
@@ -123,3 +131,4 @@ export async function saveSubject(form: SubjectForm): Promise<SubjectConfig> {
   )
   return saved
 }
+
