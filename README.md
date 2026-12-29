@@ -67,4 +67,4 @@ Stack: Solid 2.0, `@solidjs/router` (filesystem routing), Tailwind CSS 4, `@ui-s
 
 ## License
 
-[MIT](LICENSE). The license covers this project's code and docs. It does not cover the official MEXT/JASSO exam material, which belongs to its owners.
+[MIT](LICENSE)
