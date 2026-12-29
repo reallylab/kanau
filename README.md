@@ -2,7 +2,7 @@
 
 > **叶** (*kanau*): "to come true". As in 夢が叶う, "a dream comes true".
 
-A local-only language study harness. [Claude Code](https://claude.com/claude-code) is the tutor. It assesses your level first, then writes lessons, practice sets and daily plans, and grades every answer. The web app is where you read its output, answer questions and attach material. Everything is stored as markdown files on your machine.
+A local-only study app with an AI tutor. The tutor is a coding agent running on your own machine. It assesses your level first, then writes lessons, practice sets and daily plans, and grades every answer. The web app is where you read its output, answer questions and attach material. Everything is stored as markdown files on your machine.
 
 ## What you can study
 
@@ -18,16 +18,17 @@ A local-only language study harness. [Claude Code](https://claude.com/claude-cod
 ## How it works
 
 - **Markdown is the database.** All study data lives under `study/`: profile, plans, lessons, practice, answers, feedback, session logs and run transcripts. Logs and answers are append-only, and nothing is ever deleted.
-- **Claude Code runs locally.** The app's server spawns headless `claude -p` runs that use the tutor skills in `.claude/skills/` (`assess`, `plan`, `lesson`, `practice` and `grade`). There are no API keys and no outbound requests from the app.
+- **The AI agent runs locally.** The app's server starts headless agent runs that follow the tutor skills (`assess`, `plan`, `lesson`, `practice` and `grade`). The agent works only by reading and writing files in `study/`. The app stores no API keys and makes no outbound requests of its own.
+- **The agent is replaceable.** The app and the agent only share the file format in `docs/study-format.md`. Today the runner uses [Claude Code](https://claude.com/claude-code). Support for other agents is planned.
 - **Assessment comes first.** Each subject stays in placement mode until it has been assessed.
 - **Every answer has a confidence level** (0 / 30 / 50 / 70 / 90 / 100) and an optional justification. Feedback addresses both, so you also train calibration.
-- **Answers are verified independently.** The grader spawns sub-agents that solve each question blind. It then reconciles their verdicts, and the feedback says so when they disagree.
+- **Answers are verified independently.** The grader starts independent verifier agents that solve each question blind. It then reconciles their verdicts, and the feedback says so when they disagree.
 - **The target is the real exam.** `study/references/mext/standard-{english,japanese}.md` is built from the official Research Student past papers for 2023–2025. It covers format, level, recurring traps and a syllabus seed. Official items are never reused as practice.
 
 ## Requirements
 
 - Node 22.12+ (see `.tool-versions`) and pnpm
-- [Claude Code](https://docs.claude.com/en/docs/claude-code) installed and logged in, with `claude` on your `PATH`
+- A supported AI agent CLI, installed and logged in. Currently that is [Claude Code](https://docs.claude.com/en/docs/claude-code), with `claude` on your `PATH`.
 
 ## Getting started
 
@@ -54,11 +55,11 @@ You never need to edit files or use a terminal to study. Every action is a contr
 src/
   App.tsx, Document.tsx   app shell (Solid 2.0, @solidjs/vite-plugin start mode)
   routes/                 file-based routes: home, practice, library, attach, profile
-  server/                 filesystem access, file watcher (SSE live sync), Claude Code runner
-.claude/skills/           tutor skills used by the runner
+  server/                 filesystem access, file watcher (SSE live sync), agent runner
+.claude/skills/           tutor skills used by the agent
 docs/design.md            architecture, flows, roadmap
 docs/study-format.md      the file contract shared by the app and the agent
-CLAUDE.md                 hard rules for the product and for the agent
+CLAUDE.md                 hard rules for the product and for the agent (read by Claude Code)
 study/references/mext/    past-paper analysis and target standards
 ```
 
