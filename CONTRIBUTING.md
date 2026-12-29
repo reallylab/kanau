@@ -76,7 +76,7 @@ Stack (fixed): Solid 2.0 (`solid-js`, `@solidjs/web`), `@solidjs/vite-plugin`, `
 
 Code style: no semicolons, double quotes, named function components, Tailwind classes inline, and use `@ui-sdk/solid` components before hand-rolled ones. Add a dependency only when it clearly earns its place.
 
-Design: the UI follows Vercel's [Geist](https://vercel.com/geist) design system, dark theme, with the tokens defined in `src/index.css`. Only Geist colors exist, so Tailwind's default palette classes such as `neutral-800` silently do nothing.
+Design: the UI follows Vercel's [Geist](https://vercel.com/geist) design system, with dark (default) and light themes. The tokens are defined in `src/index.css` with `light-dark()`, so they switch with the theme and every screen must work in both. Only Geist colors exist, so Tailwind's default palette classes such as `neutral-800` silently do nothing.
 - Colors: `background-100`/`200`, plus `gray`, `gray-alpha`, `blue`, `red`, `amber` and `green` at steps 100–1000. Use 900 for secondary text and 1000 for primary text.
 - Type: `text-heading-*`, `text-label-*`, `text-copy-*`, `text-button-*`.
 - Surfaces: `material-base`, `material-medium`, `material-menu`.
@@ -183,7 +183,7 @@ docs: add commit message guide
 - [ ] Docs are updated: `docs/study-format.md` for format changes, `docs/design.md` for flow changes, README for user-facing changes.
 - [ ] Old `study/` files still load.
 - [ ] The PR description says what you verified and how, and **calls out anything you could not verify**.
-- [ ] UI changes include a screenshot (the app is dark mode only).
+- [ ] UI changes include screenshots in both dark and light themes.
 
 ## License
 

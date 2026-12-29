@@ -51,7 +51,7 @@ Read before building: `docs/design.md` (architecture, flows, roadmap) and `docs/
 
 **Live sync.** When files in `study/` change, whether written by the app or by a runner, the UI updates without a reload.
 
-**Theme.** The app is dark mode: `color-scheme: dark`, neutral dark surfaces, and `prose-invert` for markdown.
+**Theme.** The UI follows the Geist design system with dark and light themes. Dark is the default. The user picks Light, Dark or System in the app, and the choice is kept in `localStorage` as a UI preference. Colors come only from the Geist tokens in `src/index.css`, which switch with `color-scheme`, so every screen must work in both themes.
 
 **Dependencies.** Add one only when it clearly earns its place. Self-host any fonts or assets.
 
