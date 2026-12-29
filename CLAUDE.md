@@ -1,6 +1,8 @@
 # Kanau — CLAUDE.md
 
-Kanau is a **local-only learning harness** for preparing for the **MEXT scholarship exam, Research Student category (English + Japanese), in June 2027**. The exact day is recorded in `study/profile.md` once known. The user studies daily. Claude Code is the tutor: it assesses, explains, sets practice and grades. The web app is how the user reads that output, answers it and attaches material.
+Kanau is a **local-only study harness with an AI tutor**. The user declares *subjects* in the app, each with a goal (an exam such as MEXT, JLPT or HSK, or a level without an exam), an optional target date and a **standard** that defines the target. The user studies daily. An AI agent running on this machine is the tutor: it builds standards, assesses, explains, sets practice and grades. The web app is how the user reads that output, answers it and attaches material.
+
+Today the only supported agent is Claude Code, so tutor runs read this file. Other agents read `AGENTS.md`, which points here.
 
 These rules are **hard requirements**. If a request conflicts with one, stop and point out the conflict instead of quietly breaking the rule. To change a rule, edit this file first, and only with the user's approval.
 
@@ -12,10 +14,10 @@ Read before building: `docs/design.md` (architecture, flows, roadmap) and `docs/
 2. **Every agent output is saved as a markdown file.** That covers explanations, questions, feedback, plans and summaries. Nothing the agent says should exist only in a chat stream or in memory. If it was shown to the user, it is on disk.
 3. **Every user input is saved verbatim**, including answers, notes, uploaded files and the time they were submitted. The agent must always have full context.
 4. **Never lose or rewrite history.** Session logs and answers are append-only. Do not delete or overwrite files in `study/`. A correction is a new appended entry. The single exception is regenerable derived files, such as indexes, which must be marked `derived: true` in frontmatter.
-5. **Assessment comes first.** Until `study/profile.md` has `assessed: true` for a subject, the app routes that subject to the assessment flow and shows no lessons or practice for it.
-6. **Local only.** The server binds to `localhost`. The app makes no outbound network requests of its own: no CDN, no remote fonts, no analytics. The only route to an LLM is Claude Code running on this machine.
+5. **Standard, then assessment, then teaching.** A subject's standard (the file named by its `standard` field in `study/profile.md`) must exist before it is assessed. Until the profile has `assessed: true` for a subject, the app routes that subject to the assessment flow and shows no lessons or practice for it.
+6. **Local only.** The server binds to `localhost`. The app makes no outbound network requests of its own: no CDN, no remote fonts, no analytics. The only route to an LLM is an AI agent CLI running on this machine.
 7. **The app is the only interface.** The user never edits files in `study/` and never uses a terminal to study. Every action is a control in the app: answering, attaching media, starting an assessment, asking for a plan, lesson or practice, and editing the profile. If a feature needs the user to touch a file or run a command, it is not done.
-8. **The agent goes through Claude Code, not a direct API.** The app's local server spawns headless `claude -p` runs (the *runner*), with the repo as the working directory, using the tutor skills in `.claude/skills/`. The agent works only by reading and writing `study/`. Each run's transcript is saved as markdown in `study/runs/`. The app never stores API keys.
+8. **The agent is a local CLI, not a direct API.** The app's local server spawns headless agent runs (the *runner*) through an adapter in `src/server/agents/` (default: Claude Code). Runs use the repo as the working directory and follow the tutor skills in `.claude/skills/`. The agent works only by reading and writing `study/`. Each run's transcript is saved as markdown in `study/runs/`. The app never stores API keys.
 9. **Every answer records the user's confidence.** Answering a question means giving:
    - the answer,
    - a confidence level: exactly one of `0, 30, 50, 70, 90, 100`. It is required, and the app does not submit without it.
@@ -40,7 +42,7 @@ Read before building: `docs/design.md` (architecture, flows, roadmap) and `docs/
 - There is no `<A>` link component. Use plain `<a href={paths.x}>`.
 - Routes are config objects made with `createRouter`.
 
-**Server-side code** handles filesystem access, the file watcher and spawning Claude Code. It runs only in the local Vite/Node server, through server functions or dev middleware. Browser code never touches the filesystem directly.
+**Server-side code** handles filesystem access, the file watcher and spawning the agent. It runs only in the local Vite/Node server, through server functions or dev middleware. Browser code never touches the filesystem directly.
 
 **Filesystem safety**
 - Resolve every path against `study/` and reject anything that escapes it.
@@ -55,6 +57,8 @@ Read before building: `docs/design.md` (architecture, flows, roadmap) and `docs/
 
 **Style.** No semicolons, double quotes, named function components, Tailwind classes inline.
 
+**Generality.** Nothing in `src/` may assume a particular subject, language, exam or agent. Subject-specific knowledge belongs in standards under `study/references/`, and agent-specific code belongs in an adapter.
+
 **Done means:**
 - `pnpm build` passes (type-check and build).
 - New or changed formats are documented in `docs/study-format.md`.
@@ -62,9 +66,9 @@ Read before building: `docs/design.md` (architecture, flows, roadmap) and `docs/
 
 ## 3. When acting as the tutor
 
-Tutoring runs are started from the app by the runner. Each one invokes a skill in `.claude/skills/` (assess, plan, lesson, practice, grade). Follow that skill and the agent protocol in `docs/study-format.md` §Agent protocol. In short:
-- Read `study/profile.md` and the latest session log first.
-- Measure everything against `study/references/mext/standard-{english,japanese}.md`, which is built from the official Research Student past papers only.
+Tutoring runs are started from the app by the runner. Each one invokes a skill in `.claude/skills/` (standard, assess, plan, lesson, practice, grade). Follow that skill and the agent protocol in `docs/study-format.md` §Agent protocol. In short:
+- Read `study/profile.md` and the latest session log first. Subjects are listed under `subjects:`.
+- Measure everything against the subject's standard. Label anything not taken from official material as an estimate.
 - Write all output to the correct file under `study/`.
 - Grade only what the user actually submitted, using the sub-agent verification flow.
 - Address the user's confidence and justification in the feedback.

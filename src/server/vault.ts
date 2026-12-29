@@ -2,9 +2,10 @@
 import path from "node:path"
 import type { Dirent } from "node:fs"
 import { promises as fs } from "node:fs"
-import type { Doc, DirEntry, Entry, PracticeSummary, SubjectStatus, Today } from "../lib/vault-types.ts"
+import type { Doc, DirEntry, Entry, PracticeSummary, SubjectConfig, SubjectStatus, Today } from "../lib/vault-types.ts"
 import { mimeOf, readText, resolveStudyPath, statOrNull, walk } from "./fs.ts"
 import { firstHeading, renderMarkdown, splitFrontmatter } from "./markdown.ts"
+import { parseSubjects } from "./profile.ts"
 
 function localDate(d = new Date()): string {
   return d.toLocaleDateString("sv-SE") // YYYY-MM-DD in local time
@@ -92,24 +93,16 @@ async function summarizePractice(rel: string): Promise<PracticeSummary | null> {
   }
 }
 
-function examInfo(raw: unknown, today: string): Today["exam"] {
-  const exam = (raw ?? {}) as Record<string, unknown>
-  const label = `MEXT ${str(exam.category) ?? "research-student"}`.replace(/-/g, " ")
-  const date = str(exam.date) ?? null
-  if (!date) return { label, date: null, daysLeft: null }
-  // "2027-06" (day unknown) counts down to the 1st of the month.
+/** Days from today to a YYYY-MM-DD or YYYY-MM date ("2027-06" counts down to the 1st of the month). */
+function daysUntil(date: string | null, today: string): number | null {
+  if (!date) return null
   const target = /^\d{4}-\d{2}$/.test(date) ? `${date}-01` : date
   const ms = Date.parse(`${target}T00:00:00`) - Date.parse(`${today}T00:00:00`)
-  return { label, date, daysLeft: Number.isNaN(ms) ? null : Math.round(ms / 86_400_000) }
+  return Number.isNaN(ms) ? null : Math.round(ms / 86_400_000)
 }
 
-async function subject(fm: Record<string, unknown>, name: "english" | "japanese"): Promise<SubjectStatus> {
-  const s = (fm[name] ?? {}) as Record<string, unknown>
-  return {
-    assessed: s.assessed === true,
-    level: str(s.level ?? s.jlpt) ?? null,
-    hasStandard: (await statOrNull(`references/mext/standard-${name}.md`)) !== null,
-  }
+async function status(s: SubjectConfig, today: string): Promise<SubjectStatus> {
+  return { ...s, daysLeft: daysUntil(s.date, today), hasStandard: (await statOrNull(s.standard)) !== null }
 }
 
 export async function getToday(): Promise<Today> {
@@ -117,6 +110,11 @@ export async function getToday(): Promise<Today> {
   const date = localDate()
   const profileSrc = await readText("profile.md")
   const fm = profileSrc ? splitFrontmatter(profileSrc).frontmatter : {}
+  const subjects = await Promise.all(parseSubjects(fm).map((s) => status(s, date)))
+
+  const upcoming = subjects
+    .filter((s) => s.date && s.daysLeft !== null && s.daysLeft >= 0)
+    .sort((a, b) => a.daysLeft! - b.daysLeft!)[0]
 
   const practiceFiles = (await walk("practice")).filter((f) => f.endsWith(".md"))
   const openPractice = (await Promise.all(practiceFiles.map(summarizePractice)))
@@ -131,10 +129,11 @@ export async function getToday(): Promise<Today> {
 
   return {
     date,
-    exam: examInfo(fm.exam, date),
     hasProfile: profileSrc !== null,
-    english: await subject(fm, "english"),
-    japanese: await subject(fm, "japanese"),
+    subjects,
+    next: upcoming
+      ? { name: upcoming.name, goal: upcoming.goal, date: upcoming.date!, daysLeft: upcoming.daysLeft! }
+      : null,
     plan: await loadDoc(`plans/${date}.md`),
     openPractice,
     recentSessions,

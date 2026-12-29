@@ -25,12 +25,34 @@ export type Entry =
   | { type: "file"; path: string; mime: string; size: number; notes: Doc | null }
   | { type: "missing"; path: string }
 
-export type Subject = "english" | "japanese"
+/** A subject id: a lowercase slug declared in profile.md `subjects:` (docs/study-format.md §profile.md). */
+export type Subject = string
 
-export type SubjectStatus = {
+/** One subject as configured by the user in the app. The agent owns assessed/level/weak. */
+export type SubjectConfig = {
+  id: Subject
+  name: string
+  goal: string | null
+  date: string | null
+  /** Vault path of the target standard, e.g. references/mext/standard-english.md */
+  standard: string
   assessed: boolean
   level: string | null
+  weak: string[]
+}
+
+export type SubjectStatus = SubjectConfig & {
+  daysLeft: number | null
   hasStandard: boolean
+}
+
+/** Input of the add/edit subject form. `id` is set when editing, derived from `name` when adding. */
+export type SubjectForm = {
+  id?: string
+  name: string
+  goal: string
+  date: string
+  standard: string
 }
 
 export type PracticeSummary = {
@@ -46,10 +68,10 @@ export type PracticeSummary = {
 
 export type Today = {
   date: string
-  exam: { label: string; date: string | null; daysLeft: number | null }
   hasProfile: boolean
-  english: SubjectStatus
-  japanese: SubjectStatus
+  subjects: SubjectStatus[]
+  /** The nearest upcoming deadline across subjects, if any has a date. */
+  next: { name: string; goal: string | null; date: string; daysLeft: number } | null
   plan: Doc | null
   openPractice: PracticeSummary[]
   recentSessions: { path: string; date: string }[]
@@ -92,7 +114,7 @@ export type PracticeSet = {
 
 // ── Runner ──
 
-export type Skill = "assess" | "plan" | "lesson" | "practice" | "grade"
+export type Skill = "standard" | "assess" | "plan" | "lesson" | "practice" | "grade"
 
 export type RunStatus = "queued" | "running" | "done" | "failed" | "cancelled"
 
@@ -100,6 +122,8 @@ export type Run = {
   id: string
   skill: Skill
   label: string
+  /** Adapter id of the agent that ran it, e.g. claude-code. */
+  agent?: string
   args: Record<string, string>
   status: RunStatus
   queuedAt: string

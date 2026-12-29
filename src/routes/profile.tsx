@@ -1,26 +1,45 @@
 import { Input } from "@ui-sdk/solid/input"
-import {
-  SegmentedControl,
-  SegmentedControlIndicator,
-  SegmentedControlItem,
-} from "@ui-sdk/solid/segmented-control"
-import { createMemo, createSignal, Loading, Show } from "solid-js"
+import { Radio, RadioGroup, RadioIndicator } from "@ui-sdk/solid/radio"
+import { createMemo, createSignal, For, Loading, Show, useContext } from "solid-js"
 import { ActionButton } from "../components/ActionButton"
-import { getProfileForm, saveProfile, type ProfileForm } from "../server/actions"
+import { VaultVersion } from "../lib/vault-events"
+import type { SubjectConfig } from "../lib/vault-types"
+import { getProfile, saveSubject } from "../server/actions"
+
+/** Radio value for "the tutor builds a new standard at the default path". */
+const NEW_STANDARD = ""
 
 export default function Profile() {
-  const form = createMemo(() => getProfileForm())
+  const version = useContext(VaultVersion)
+  const profile = createMemo(() => {
+    version()
+    return getProfile()
+  })
 
   return (
     <div class="flex flex-col gap-6">
       <header class="flex flex-col gap-1">
         <h1 class="text-2xl font-semibold tracking-tight">Profile</h1>
         <p class="text-sm text-neutral-400">
-          MEXT Research Student · English &amp; Japanese. Levels and weak areas are set by the tutor after assessment.
+          What you are studying and why. Levels and weak areas are set by the tutor after assessment.
         </p>
       </header>
       <Loading fallback={<p class="text-neutral-500">Loading…</p>}>
-        <ExamForm initial={form()} />
+        <section class="flex flex-col gap-3">
+          <h2 class="text-lg font-semibold">Subjects</h2>
+          <Show
+            when={profile().subjects.length > 0}
+            fallback={<p class="text-sm text-neutral-500">No subjects yet. Add your first one below.</p>}
+          >
+            <For each={profile().subjects}>
+              {(s) => <SubjectEditor subject={s} standards={profile().standards} />}
+            </For>
+          </Show>
+        </section>
+        <section class="flex flex-col gap-3">
+          <h2 class="text-lg font-semibold">Add a subject</h2>
+          <SubjectEditor standards={profile().standards} />
+        </section>
       </Loading>
       <a href="/library/profile.md" class="text-sm text-neutral-500 hover:text-neutral-200">
         View full profile →
@@ -29,50 +48,117 @@ export default function Profile() {
   )
 }
 
-function ExamForm(props: { initial: ProfileForm }) {
-  const [date, setDate] = createSignal(() => props.initial.examDate)
-  const [track, setTrack] = createSignal<ProfileForm["track"]>(() => props.initial.track)
+/** Edits an existing subject when `subject` is given, otherwise adds a new one. */
+function SubjectEditor(props: { subject?: SubjectConfig; standards: string[] }) {
+  const editing = () => props.subject !== undefined
+  const [name, setName] = createSignal(() => props.subject?.name ?? "")
+  const [goal, setGoal] = createSignal(() => props.subject?.goal ?? "")
+  const [date, setDate] = createSignal(() => props.subject?.date ?? "")
+  const [standard, setStandard] = createSignal(() => props.subject?.standard ?? NEW_STANDARD)
   const [saved, setSaved] = createSignal(false)
+  const dirty = () => setSaved(false)
+  // An edited subject may point at a standard that does not exist yet (the tutor builds it later).
+  const options = () => {
+    const current = props.subject?.standard
+    return current && !props.standards.includes(current) ? [current, ...props.standards] : props.standards
+  }
+
+  async function save() {
+    // Server function arguments must be plain JSON: omit `id` (rather than sending undefined) when adding.
+    const form = { name: name(), goal: goal(), date: date(), standard: standard() }
+    await saveSubject(props.subject ? { ...form, id: props.subject.id } : form)
+    setSaved(true)
+    if (!editing()) {
+      setName("")
+      setGoal("")
+      setDate("")
+      setStandard(NEW_STANDARD)
+    }
+  }
+
   return (
-    <div class="flex flex-col gap-5 rounded-xl border border-neutral-800 bg-neutral-900 p-6">
+    <div class="flex flex-col gap-4 rounded-xl border border-neutral-800 bg-neutral-900 p-5">
+      <Show when={props.subject}>
+        {(s) => (
+          <div class="flex items-center justify-between gap-3 text-xs text-neutral-500">
+            <code>{s().id}</code>
+            <span>{s().assessed ? `Assessed · level ${s().level ?? "?"}` : "Not assessed yet"}</span>
+          </div>
+        )}
+      </Show>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <label class="flex flex-col gap-2">
+          <span class="text-sm font-medium">Name</span>
+          <Input
+            value={name()}
+            onValueChange={(v) => {
+              setName(v)
+              dirty()
+            }}
+            placeholder="e.g. Chinese, Japanese, English"
+          />
+        </label>
+        <label class="flex flex-col gap-2">
+          <span class="text-sm font-medium">
+            Target date <span class="font-normal text-neutral-500">(optional)</span>
+          </span>
+          <Input
+            value={date()}
+            onValueChange={(v) => {
+              setDate(v)
+              dirty()
+            }}
+            placeholder="YYYY-MM-DD or YYYY-MM"
+          />
+        </label>
+      </div>
       <label class="flex flex-col gap-2">
-        <span class="text-sm font-medium">Exam date</span>
+        <span class="text-sm font-medium">
+          Goal <span class="font-normal text-neutral-500">(what you want to reach)</span>
+        </span>
         <Input
-          value={date()}
+          value={goal()}
           onValueChange={(v) => {
-            setDate(v)
-            setSaved(false)
+            setGoal(v)
+            dirty()
           }}
-          placeholder="YYYY-MM-DD (or YYYY-MM if the day is not known yet)"
-          class="max-w-xs"
+          placeholder="e.g. Pass HSK 4 · JLPT N3 · Hold a 10-minute conversation · MEXT Research Student, science track"
         />
       </label>
       <div class="flex flex-col gap-2">
-        <span class="text-sm font-medium">Track</span>
-        <SegmentedControl
-          aria-label="Track"
-          value={track()}
+        <span class="text-sm font-medium">Standard</span>
+        <RadioGroup
+          aria-label="Standard"
+          value={standard()}
           onValueChange={(v) => {
-            setTrack(v as ProfileForm["track"])
-            setSaved(false)
+            setStandard(v ?? NEW_STANDARD)
+            dirty()
           }}
-          class="self-start"
+          class="flex flex-col gap-1"
         >
-          <SegmentedControlIndicator />
-          <SegmentedControlItem value="humanities">Humanities (A · 文科系)</SegmentedControlItem>
-          <SegmentedControlItem value="science">Science (B · 理科系)</SegmentedControlItem>
-        </SegmentedControl>
-        <span class="text-xs text-neutral-500">Decides which past papers are used for mock exams.</span>
+          <Show when={!editing()}>
+            <label data-slot="label" class="flex items-center gap-3 rounded-md px-2 py-1.5 hover:bg-neutral-800/60">
+              <Radio value={NEW_STANDARD}>
+                <RadioIndicator />
+              </Radio>
+              <span class="text-sm">Have the tutor build a new one from my goal</span>
+            </label>
+          </Show>
+          <For each={options()}>
+            {(path) => (
+              <label data-slot="label" class="flex items-center gap-3 rounded-md px-2 py-1.5 hover:bg-neutral-800/60">
+                <Radio value={path}>
+                  <RadioIndicator />
+                </Radio>
+                <code class="text-xs text-neutral-300">{path}</code>
+              </label>
+            )}
+          </For>
+        </RadioGroup>
       </div>
       <div class="flex items-center gap-3">
-        <ActionButton
-          solid
-          onAction={async () => {
-            await saveProfile({ examDate: date(), track: track() })
-            setSaved(true)
-          }}
-        >
-          Save
+        <ActionButton solid disabled={!name().trim()} onAction={save}>
+          {editing() ? "Save" : "Add subject"}
         </ActionButton>
         <Show when={saved()}>
           <span class="text-sm text-emerald-300">Saved</span>

@@ -20,10 +20,10 @@ import {
   writeAtomic,
 } from "./fs.ts"
 import { getHub } from "./hub.ts"
+import { readSubjects } from "./profile.ts"
 import { listRuns } from "./runner.ts"
 
 const MAX_UPLOAD = 50 * 1024 * 1024
-const SUBJECTS = new Set(["english", "japanese", "general"])
 
 export function studyVault(): Plugin {
   let watcher: FSWatcher | undefined
@@ -102,7 +102,10 @@ export function studyVault(): Plugin {
     const subject = url.searchParams.get("subject") ?? "general"
     const note = url.searchParams.get("note") ?? ""
     if (!name) return reply(400, { error: "Missing file name" })
-    if (!SUBJECTS.has(subject)) return reply(400, { error: "Unknown subject" })
+    // `general` or one of the subjects declared in profile.md.
+    if (subject !== "general" && !(await readSubjects()).some((s) => s.id === subject)) {
+      return reply(400, { error: "Unknown subject" })
+    }
 
     const chunks: Buffer[] = []
     let size = 0

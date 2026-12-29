@@ -1,13 +1,14 @@
-// The runner: a FIFO queue of headless Claude Code runs (`claude -p`), one at a time.
+// The runner: a FIFO queue of headless AI agent runs, one at a time.
+// Which agent runs is decided by the adapter in ./agents (KANAU_AGENT, default Claude Code).
 // State lives on globalThis so it survives dev-server module reloads.
 // Design: docs/design.md §Agent integration
 import { spawn, type ChildProcess } from "node:child_process"
 import type { Run, Skill } from "../lib/vault-types.ts"
+import { getAgent } from "./agents/index.ts"
 import { ROOT_DIR, appendSessionEvent, localDate, localTimestamp, writeAtomic } from "./fs.ts"
 import { getHub } from "./hub.ts"
 import { setQuestionStatus } from "./practice.ts"
 
-const TOOLS = ["Read", "Write", "Edit", "Glob", "Grep", "Agent", "TodoWrite"]
 const KEEP_FINISHED = 20
 
 type Runner = {
@@ -35,6 +36,7 @@ function prompt(run: Run): string {
   return [
     `You are the Kanau tutor, started by the Kanau app (the user does not see this conversation).`,
     `Read .claude/skills/${run.skill}/SKILL.md and follow it exactly, together with CLAUDE.md and docs/study-format.md.`,
+    `The subjects, their goals and their standards are defined in study/profile.md under \`subjects:\`.`,
     `Arguments:\n${args || "- (none)"}`,
     `Today is ${localDate()} (local time ${localTimestamp()}).`,
     `Only read and write files inside study/. All output goes into files; end with a one-line summary of what you wrote.`,
@@ -88,12 +90,6 @@ function prune() {
   state.runs = state.runs.filter((r) => !drop.has(r))
 }
 
-function describeTool(name: string, input: Record<string, unknown>): string {
-  const detail = input.file_path ?? input.pattern ?? input.description ?? input.path ?? ""
-  const short = String(detail).replace(`${ROOT_DIR}/`, "")
-  return short ? `${name} ${short}` : name
-}
-
 async function pump(): Promise<void> {
   if (state.child || state.runs.some((r) => r.status === "running")) return
   const run = state.runs.find((r) => r.status === "queued")
@@ -101,7 +97,20 @@ async function pump(): Promise<void> {
 
   run.status = "running"
   run.startedAt = localTimestamp()
-  run.step = "Starting Claude Code…"
+  const text: string[] = []
+  const steps: string[] = []
+  let result = ""
+  let failed: string | undefined
+
+  let agent
+  try {
+    agent = getAgent()
+  } catch (err) {
+    agent = null
+    failed = (err as Error).message
+  }
+  run.agent = agent?.id
+  run.step = `Starting ${agent?.label ?? "agent"}…`
   broadcast()
 
   if (run.skill === "grade" && run.args.file && run.args.question) {
@@ -110,63 +119,50 @@ async function pump(): Promise<void> {
     )
   }
 
-  const text: string[] = []
-  const steps: string[] = []
-  let result = ""
-  let failed: string | undefined
+  if (agent) {
+    const { label } = agent
+    const { bin, args } = agent.command()
+    const parseLine = agent.parseLine
+    await new Promise<void>((resolve) => {
+      const child = spawn(bin, args, { cwd: ROOT_DIR, env: process.env, stdio: ["pipe", "pipe", "pipe"] })
+      state.child = child
+      child.stdin.end(prompt(run))
 
-  await new Promise<void>((resolve) => {
-    const child = spawn(
-      process.env.CLAUDE_BIN ?? "claude",
-      ["-p", "--output-format", "stream-json", "--verbose", "--permission-mode", "acceptEdits", "--allowedTools", TOOLS.join(",")],
-      { cwd: ROOT_DIR, env: process.env, stdio: ["pipe", "pipe", "pipe"] },
-    )
-    state.child = child
-    child.stdin.end(prompt(run))
-
-    let buffer = ""
-    child.stdout.on("data", (chunk: Buffer) => {
-      buffer += chunk.toString("utf8")
-      let nl
-      while ((nl = buffer.indexOf("\n")) !== -1) {
-        const line = buffer.slice(0, nl).trim()
-        buffer = buffer.slice(nl + 1)
-        if (!line) continue
-        let msg: any
-        try {
-          msg = JSON.parse(line)
-        } catch {
-          continue
-        }
-        if (msg.type === "assistant" && Array.isArray(msg.message?.content)) {
-          for (const block of msg.message.content) {
-            if (block.type === "tool_use") {
-              const step = describeTool(block.name, block.input ?? {})
-              steps.push(step)
-              run.step = step
+      let buffer = ""
+      child.stdout.on("data", (chunk: Buffer) => {
+        buffer += chunk.toString("utf8")
+        let nl
+        while ((nl = buffer.indexOf("\n")) !== -1) {
+          const line = buffer.slice(0, nl).trim()
+          buffer = buffer.slice(nl + 1)
+          if (!line) continue
+          for (const event of parseLine(line)) {
+            if (event.type === "step") {
+              steps.push(event.text)
+              run.step = event.text
               run.steps = steps.length
               broadcast()
-            } else if (block.type === "text" && block.text?.trim()) {
-              text.push(block.text.trim())
+            } else if (event.type === "text") {
+              text.push(event.text)
+            } else {
+              result = event.text
+              if (event.error) failed = event.error
             }
           }
-        } else if (msg.type === "result") {
-          result = String(msg.result ?? "")
-          if (msg.is_error || msg.subtype !== "success") failed = result || msg.subtype || "Run failed"
         }
-      }
+      })
+      let stderr = ""
+      child.stderr.on("data", (c: Buffer) => (stderr = (stderr + c.toString("utf8")).slice(-4000)))
+      child.on("error", (err) => {
+        failed = `Could not start ${label}: ${err.message}`
+        resolve()
+      })
+      child.on("close", (code) => {
+        if (code !== 0 && !failed && run.status !== "cancelled") failed = stderr.trim() || `${bin} exited with code ${code}`
+        resolve()
+      })
     })
-    let stderr = ""
-    child.stderr.on("data", (c: Buffer) => (stderr = (stderr + c.toString("utf8")).slice(-4000)))
-    child.on("error", (err) => {
-      failed = `Could not start Claude Code: ${err.message}`
-      resolve()
-    })
-    child.on("close", (code) => {
-      if (code !== 0 && !failed && run.status !== "cancelled") failed = stderr.trim() || `claude exited with code ${code}`
-      resolve()
-    })
-  })
+  }
 
   state.child = null
   run.endedAt = localTimestamp()
@@ -200,6 +196,7 @@ async function saveTranscript(run: Run, steps: string[], text: string[], result:
     "---",
     "kind: run",
     `skill: ${run.skill}`,
+    ...(run.agent ? [`agent: ${run.agent}`] : []),
     `status: ${run.status}`,
     `created: ${run.startedAt}`,
     `ended: ${run.endedAt}`,

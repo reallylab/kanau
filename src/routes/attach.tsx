@@ -13,8 +13,9 @@ import {
   SegmentedControlItem,
 } from "@ui-sdk/solid/segmented-control"
 import { Textarea } from "@ui-sdk/solid/textarea"
-import { createSignal, For, Show } from "solid-js"
+import { createMemo, createSignal, For, Loading, Show } from "solid-js"
 import { ActionButton } from "../components/ActionButton"
+import { getSubjects } from "../server/actions"
 
 async function uploadOne(file: File, subject: string, note: string): Promise<string> {
   const qs = new URLSearchParams({ name: file.name, subject, note })
@@ -29,6 +30,7 @@ export default function Attach() {
   const [subject, setSubject] = createSignal<string | null>("general")
   const [note, setNote] = createSignal("")
   const [saved, setSaved] = createSignal<string[]>([])
+  const subjects = createMemo(() => getSubjects())
 
   async function upload() {
     const done: string[] = []
@@ -70,12 +72,18 @@ export default function Attach() {
 
         <div class="flex flex-col gap-2">
           <span class="text-sm font-medium">Subject</span>
-          <SegmentedControl aria-label="Subject" value={subject()} onValueChange={(v) => setSubject(v)} class="self-start">
-            <SegmentedControlIndicator />
-            <SegmentedControlItem value="english">English</SegmentedControlItem>
-            <SegmentedControlItem value="japanese">Japanese</SegmentedControlItem>
-            <SegmentedControlItem value="general">General</SegmentedControlItem>
-          </SegmentedControl>
+          <Loading fallback={<p class="text-sm text-neutral-500">Loading…</p>}>
+            <SegmentedControl
+              aria-label="Subject"
+              value={subject()}
+              onValueChange={(v) => setSubject(v)}
+              class="flex-wrap self-start"
+            >
+              <SegmentedControlIndicator />
+              <For each={subjects()}>{(s) => <SegmentedControlItem value={s.id}>{s.name}</SegmentedControlItem>}</For>
+              <SegmentedControlItem value="general">General</SegmentedControlItem>
+            </SegmentedControl>
+          </Loading>
         </div>
 
         <label class="flex flex-col gap-2">

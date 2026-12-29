@@ -6,24 +6,26 @@ A local-only study app with an AI tutor. The tutor is an AI agent running on you
 
 ## What you can study
 
-| Goal | Status |
-|---|---|
-| MEXT scholarship exam, Research Student category (English + Japanese) | ✅ Supported |
-| JLPT (N5–N1) | 🔜 Planned |
-| HSK (Chinese, levels 1–6) | 🔜 Planned |
-| General study: any language, any level, with or without an exam | 🔜 Planned |
+Anything you can describe as a goal. Add a **subject** in the app with a goal, such as "Pass HSK 4", "JLPT N3" or "Hold a 10-minute conversation in Spanish", and an optional target date. The tutor then:
 
-**For now Kanau only supports MEXT.** Other goals are planned, from exam prep to general study without an exam. You will add your own learning goals in the app, and the tutor will build a target standard for each one.
+1. **Builds a standard**: what the goal requires, the level to reach, what gets tested, common traps and a syllabus. Attach official sample papers or a syllabus first and it will build from them.
+2. **Assesses you** against that standard in a few adaptive rounds.
+3. **Teaches**: daily plans, lessons and practice, with every answer graded.
+
+| Goal | Standard |
+|---|---|
+| MEXT scholarship exam, Research Student (English + Japanese) | ✅ Ships with the repo, built from the official 2023–2025 past papers |
+| Any other language, exam or level | ✅ Built by the tutor for you (new, less tested) |
+| JLPT, HSK and other common exams | 🔜 Ready-made standards planned. [Contributions welcome](CONTRIBUTING.md#contributing-a-standard) |
 
 ## How it works
 
 - **Markdown is the database.** All study data lives under `study/`: profile, plans, lessons, practice, answers, feedback, session logs and run transcripts. Logs and answers are append-only, and nothing is ever deleted.
-- **The AI agent runs locally.** The app's server starts headless agent runs that follow the tutor skills (`assess`, `plan`, `lesson`, `practice` and `grade`). The agent works only by reading and writing files in `study/`. The app stores no API keys and makes no outbound requests of its own.
-- **The agent is replaceable.** The app and the agent only share the file format in `docs/study-format.md`. Today the runner uses [Claude Code](https://claude.com/claude-code). Support for other agents is planned.
-- **Assessment comes first.** Each subject stays in placement mode until it has been assessed.
+- **The AI agent runs locally.** The app's server starts headless agent runs that follow the tutor skills (`standard`, `assess`, `plan`, `lesson`, `practice` and `grade`). The agent works only by reading and writing files in `study/`. The app stores no API keys and makes no outbound requests of its own.
+- **The agent is replaceable.** Agents plug in through a small adapter in `src/server/agents/`. Today the only one is [Claude Code](https://claude.com/claude-code). [Adding another](CONTRIBUTING.md#adding-an-agent) is welcome.
+- **Standard, then assessment, then teaching.** Each subject gets a standard first, then stays in placement mode until it has been assessed.
 - **Every answer has a confidence level** (0 / 30 / 50 / 70 / 90 / 100) and an optional justification. Feedback addresses both, so you also train calibration.
 - **Answers are verified independently.** The grader starts independent verifier agents that solve each question blind. It then reconciles their verdicts, and the feedback says so when they disagree.
-- **The target is the real exam.** `study/references/mext/standard-{english,japanese}.md` is built from the official Research Student past papers for 2023–2025. It covers format, level, recurring traps and a syllabus seed. Official items are never reused as practice.
 
 ## Requirements
 
@@ -39,9 +41,10 @@ pnpm dev
 
 Open the printed `localhost` URL. Then:
 
-1. Go to **Profile**, set the exam date and your track (humanities = A, science = B), and save. This creates `study/profile.md`.
-2. On **Home**, start the English and Japanese assessments.
-3. After placement, ask for a plan, lessons or practice from the app. Answer in the app, and grading starts automatically.
+1. Go to **Profile** and add a subject: a name, your goal and an optional target date. To use the shipped MEXT standards, pick one under *Standard*.
+2. Optionally, on **Attach**, upload official sample papers or a syllabus for that subject.
+3. On **Today**, press **Build standard** (unless you picked an existing one), then **Start assessment**.
+4. After placement, ask for a plan, lessons or practice. Answer in the app, and grading starts automatically.
 
 You never need to edit files or use a terminal to study. Every action is a control in the app.
 
@@ -56,20 +59,19 @@ src/
   App.tsx, Document.tsx   app shell (Solid 2.0, @solidjs/vite-plugin start mode)
   routes/                 file-based routes: home, practice, library, attach, profile
   server/                 filesystem access, file watcher (SSE live sync), agent runner
+  server/agents/          agent adapters (Claude Code today)
 .claude/skills/           tutor skills used by the agent
 docs/design.md            architecture, flows, roadmap
 docs/study-format.md      the file contract shared by the app and the agent
-CLAUDE.md                 hard rules for the product and for the agent (read by Claude Code)
-study/references/mext/    past-paper analysis and target standards
+CLAUDE.md                 hard rules for the product and for every agent (AGENTS.md points here)
+study/references/         shared standards (MEXT ships as the example)
 ```
 
-## Development
+## Contributing
 
-```sh
-pnpm build      # type-check + production build
-```
+Contributions are welcome: code, agent adapters and standards for new exams. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Stack: Solid 2.0, `@solidjs/router` (filesystem routing), Tailwind CSS 4, `@ui-sdk/solid` and TypeScript in strict mode. Read `CLAUDE.md` and `docs/` before changing anything. Any change to the file format must update `docs/study-format.md`.
+Stack: Solid 2.0, `@solidjs/router` (filesystem routing), Tailwind CSS 4, `@ui-sdk/solid` and TypeScript in strict mode.
 
 ## License
 

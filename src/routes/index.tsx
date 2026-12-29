@@ -1,9 +1,9 @@
 import { Input } from "@ui-sdk/solid/input"
-import { createMemo, createSignal, For, Loading, Show, useContext } from "solid-js"
+import { createMemo, createSignal, For, Loading, Match, Show, Switch, useContext } from "solid-js"
 import { ActionButton } from "../components/ActionButton"
 import { Markdown } from "../components/Markdown"
 import { RunnerState, VaultVersion } from "../lib/vault-events"
-import type { PracticeSummary, Subject, SubjectStatus } from "../lib/vault-types"
+import type { PracticeSummary, SubjectStatus } from "../lib/vault-types"
 import { startRun } from "../server/actions"
 import { getToday } from "../server/vault"
 
@@ -24,28 +24,41 @@ export default function Today() {
             <p class="text-sm text-neutral-500">{today().date}</p>
             <h1 class="text-3xl font-semibold tracking-tight">Today</h1>
           </div>
-          <div class="text-right">
-            <p class="text-sm capitalize text-neutral-500">{today().exam.label}</p>
-            <Show
-              when={today().exam.daysLeft !== null}
-              fallback={
-                <a href="/profile" class="text-neutral-400 hover:text-neutral-100">
-                  Set exam date →
-                </a>
-              }
-            >
-              <p class="text-2xl font-semibold tabular-nums">
-                {today().exam.daysLeft} days
-                <span class="ml-2 text-sm font-normal text-neutral-500">to {today().exam.date}</span>
-              </p>
-            </Show>
-          </div>
+          <Show when={today().next}>
+            {(next) => (
+              <div class="text-right">
+                <p class="text-sm text-neutral-500">{next().goal ?? next().name}</p>
+                <p class="text-2xl font-semibold tabular-nums">
+                  {next().daysLeft} days
+                  <span class="ml-2 text-sm font-normal text-neutral-500">to {next().date}</span>
+                </p>
+              </div>
+            )}
+          </Show>
         </section>
 
-        <section class="grid gap-4 sm:grid-cols-2">
-          <SubjectCard subject="english" status={today().english} open={today().openPractice} />
-          <SubjectCard subject="japanese" status={today().japanese} open={today().openPractice} />
-        </section>
+        <Show
+          when={today().subjects.length > 0}
+          fallback={
+            <section class="flex flex-col items-start gap-3 rounded-xl border border-dashed border-neutral-700 p-6">
+              <h2 class="text-lg font-semibold">What do you want to study?</h2>
+              <p class="text-sm text-neutral-400">
+                Add a subject with your goal (an exam like JLPT N3 or HSK 4, or just a level you want to reach). The
+                tutor builds a standard for it, assesses you, then teaches.
+              </p>
+              <a
+                href="/profile"
+                class="rounded-md bg-neutral-100 px-3 py-1.5 text-sm font-medium text-neutral-900 hover:bg-white"
+              >
+                Add a subject →
+              </a>
+            </section>
+          }
+        >
+          <section class="grid gap-4 sm:grid-cols-2">
+            <For each={today().subjects}>{(s) => <SubjectCard status={s} open={today().openPractice} />}</For>
+          </section>
+        </Show>
 
         <section class="flex flex-col gap-3">
           <div class="flex items-center justify-between gap-4">
@@ -122,23 +135,28 @@ export default function Today() {
   )
 }
 
-function SubjectCard(props: { subject: Subject; status: SubjectStatus; open: PracticeSummary[] }) {
+function SubjectCard(props: { status: SubjectStatus; open: PracticeSummary[] }) {
   const runs = useContext(RunnerState)
   const [topic, setTopic] = createSignal("")
-  const name = () => (props.subject === "english" ? "English" : "Japanese")
-  const openAssessment = () => props.open.find((p) => p.subject === props.subject && p.kind === "assessment")
-  const assessing = () =>
-    runs().some(
-      (r) => r.skill === "assess" && r.args.subject === props.subject && (r.status === "queued" || r.status === "running"),
-    )
+  const id = () => props.status.id
+  const openAssessment = () => props.open.find((p) => p.subject === id() && p.kind === "assessment")
+  const busy = (skill: string) =>
+    runs().some((r) => r.skill === skill && r.args.subject === id() && (r.status === "queued" || r.status === "running"))
 
   return (
     <div class="flex flex-col gap-3 rounded-xl border border-neutral-800 bg-neutral-900 p-5">
-      <div class="flex items-center justify-between">
-        <h3 class="font-semibold">{name()}</h3>
+      <div class="flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <h3 class="font-semibold">{props.status.name}</h3>
+          <Show when={props.status.goal}>
+            <p class="truncate text-xs text-neutral-500" title={props.status.goal ?? ""}>
+              {props.status.goal}
+            </p>
+          </Show>
+        </div>
         <span
           class={[
-            "rounded-full px-2 py-0.5 text-xs font-medium",
+            "shrink-0 rounded-full px-2 py-0.5 text-xs font-medium",
             props.status.assessed ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300",
           ]}
         >
@@ -146,22 +164,38 @@ function SubjectCard(props: { subject: Subject; status: SubjectStatus; open: Pra
         </span>
       </div>
 
-      <Show
-        when={props.status.assessed}
-        fallback={
+      <Show when={props.status.daysLeft !== null && props.status.daysLeft >= 0}>
+        <p class="text-xs tabular-nums text-neutral-400">
+          {props.status.daysLeft} days to {props.status.date}
+        </p>
+      </Show>
+
+      <Switch>
+        <Match when={!props.status.hasStandard}>
           <div class="flex flex-col gap-3">
             <p class="text-sm text-neutral-400">
-              Assessment comes first: a few adaptive rounds measured against the MEXT standard.
+              First the tutor builds a standard: what your goal requires, the level to reach and a syllabus. Attach
+              official sample papers or a syllabus first if you have them.
+            </p>
+            <ActionButton
+              solid
+              disabled={busy("standard")}
+              onAction={() => startRun("standard", { subject: id() })}
+            >
+              {busy("standard") ? "Building standard…" : "Build standard"}
+            </ActionButton>
+          </div>
+        </Match>
+        <Match when={!props.status.assessed}>
+          <div class="flex flex-col gap-3">
+            <p class="text-sm text-neutral-400">
+              Assessment comes first: a few adaptive rounds measured against your standard.
             </p>
             <Show
               when={openAssessment()}
               fallback={
-                <ActionButton
-                  solid
-                  disabled={assessing()}
-                  onAction={() => startRun("assess", { subject: props.subject })}
-                >
-                  {assessing() ? "Preparing assessment…" : "Start assessment"}
+                <ActionButton solid disabled={busy("assess")} onAction={() => startRun("assess", { subject: id() })}>
+                  {busy("assess") ? "Preparing assessment…" : "Start assessment"}
                 </ActionButton>
               }
             >
@@ -175,35 +209,31 @@ function SubjectCard(props: { subject: Subject; status: SubjectStatus; open: Pra
               )}
             </Show>
           </div>
-        }
-      >
-        <div class="flex flex-col gap-2">
-          <Input
-            aria-label={`${name()} topic (optional)`}
-            placeholder="Topic (optional, tutor picks if empty)"
-            value={topic()}
-            onValueChange={(v) => setTopic(v)}
-          />
-          <div class="flex gap-2">
-            <ActionButton onAction={() => startRun("lesson", { subject: props.subject, topic: topic() })}>
-              Lesson
-            </ActionButton>
-            <ActionButton solid onAction={() => startRun("practice", { subject: props.subject, topic: topic() })}>
-              Practice
-            </ActionButton>
+        </Match>
+        <Match when={props.status.assessed}>
+          <div class="flex flex-col gap-2">
+            <Input
+              aria-label={`${props.status.name} topic (optional)`}
+              placeholder="Topic (optional, tutor picks if empty)"
+              value={topic()}
+              onValueChange={(v) => setTopic(v)}
+            />
+            <div class="flex gap-2">
+              <ActionButton onAction={() => startRun("lesson", { subject: id(), topic: topic() })}>Lesson</ActionButton>
+              <ActionButton solid onAction={() => startRun("practice", { subject: id(), topic: topic() })}>
+                Practice
+              </ActionButton>
+            </div>
           </div>
-        </div>
-      </Show>
+        </Match>
+      </Switch>
 
-      <Show
-        when={props.status.hasStandard}
-        fallback={<p class="text-xs text-neutral-600">MEXT standard not built yet</p>}
-      >
+      <Show when={props.status.hasStandard}>
         <a
-          href={`/library/references/mext/standard-${props.subject}.md`}
+          href={`/library/${props.status.standard}`}
           class="text-xs text-neutral-500 underline hover:text-neutral-200"
         >
-          MEXT Research Student standard
+          Standard
         </a>
       </Show>
     </div>

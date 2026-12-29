@@ -6,9 +6,8 @@ The app and the tutor agent both read and write these files. **This doc is bindi
 
 ```
 study/
-  profile.md                         # goals, exam date, levels, assessed flags
-  syllabus/english.md                # topics + mastery
-  syllabus/japanese.md
+  profile.md                         # subjects: goal, date, standard, level, assessed flag
+  syllabus/<subject>.md              # topics + mastery
   plans/2026-12-29.md                # daily plan (agent)
   sessions/2026-12-29.md             # append-only day log
   lessons/<subject>/<topic-slug>.md  # explanations (agent)
@@ -17,17 +16,18 @@ study/
   runs/2026-12-29/<hhmmss>-<skill>-<id>.md  # transcript of every tutor run (app-written)
   attachments/2026-12-29/<file>      # raw media
   attachments/2026-12-29/<file>.md   # sidecar note
-  references/mext/
-    index.md                         # the Research Student past papers + source URLs
-    standard-english.md              # THE target standard
+  references/<subject>/standard.md   # THE target standard for a subject (default path)
+  references/mext/                   # shipped example: MEXT Research Student
+    index.md                         # the past papers + source URLs
+    standard-english.md
     standard-japanese.md
-    papers/<year>/research-student/<paper>.pdf      # official JASSO papers (read-only)
-    papers/<year>/research-student/<paper>.pdf.md   # sidecar: structure, transcription, answers, tags
+    papers/<year>/research-student/<paper>.pdf      # official papers (read-only, not in git)
+    papers/<year>/research-student/<paper>.pdf.md   # sidecar: structure, answers, tags
 ```
 
-`references/` holds external source material and only covers the **Research Student** category. The PDFs are never modified. Sidecars and standards use `kind: reference`.
+`references/` holds standards and external source material. It is the only part of `study/` tracked in git, so standards can be shared and contributed. Source PDFs are never modified and are not committed. Sidecars and standards use `kind: reference`.
 
-- `<subject>` is `english` or `japanese`.
+- `<subject>` is a subject id from `profile.md`: lowercase ASCII, starting with a letter, matching `^[a-z][a-z0-9-]{0,39}$` (e.g. `japanese`, `chinese-hsk-4`). `general` is reserved.
 - Slugs are lowercase ASCII with hyphens.
 - Dates are ISO `YYYY-MM-DD` in local time.
 - Timestamps are ISO 8601 with offset.
@@ -39,7 +39,7 @@ Every file starts with YAML frontmatter:
 ```yaml
 ---
 kind: lesson | practice | assessment | plan | session | profile | syllabus | review | attachment
-subject: english | japanese        # omit for cross-subject files
+subject: <subject id>              # omit for cross-subject files
 created: 2026-12-29T09:00:00+07:00
 author: agent | user | app
 derived: false                     # true = safe to regenerate
@@ -51,15 +51,31 @@ derived: false                     # true = safe to regenerate
 ```yaml
 ---
 kind: profile
-exam: { name: MEXT, category: research-student, date: 2027-06, track: science }   # set full date once known
-english: { assessed: false, level: null, weak: [] }
-japanese: { assessed: false, jlpt: null, weak: [] }
+subjects:
+  japanese:                          # the subject id (key)
+    name: Japanese                   # display name
+    goal: MEXT Research Student, science track: Japanese test   # free text, or null
+    date: 2027-06                    # YYYY-MM or YYYY-MM-DD, or null
+    standard: references/mext/standard-japanese.md              # vault path of the standard
+    assessed: false
+    level: null                      # on the standard's scale: CEFR, N5–N1, HSK 1–6, …
+    weak: []                         # topic slugs
+  chinese-hsk-4:
+    name: Chinese (HSK 4)
+    goal: Pass HSK 4
+    date: 2027-12
+    standard: references/chinese-hsk-4/standard.md
+    assessed: false
+    level: null
+    weak: []
 ---
 ```
 
-`exam.track` is optional and is either `humanities` (the (A) papers, 文科系) or `science` (the (B) papers, 理科系). The user sets it on the Profile page. The tutor uses it to choose which past papers serve as mocks. When it is missing, ask the user.
+- **The user owns** `name`, `goal`, `date` and `standard`, and edits them on the Profile page. New subjects get `standard: references/<id>/standard.md` unless the user picks an existing standard.
+- **The agent owns** `assessed`, `level` and `weak`, and only updates them after an assessment or grading.
+- The body is free notes about goals and preferences, plus dated assessment sections written by the agent.
 
-The body is free notes about goals and preferences. Only the agent updates levels, and only after an assessment or grading.
+**Legacy format.** Profiles written before subjects were configurable have top-level `exam: { name, category, date, track }`, `english: {…}` and `japanese: { jlpt, … }` entries. Parsers read them as the subjects `english` and `japanese`, with standards `references/mext/standard-<id>.md`, and `level` read from `level` or `jlpt`. The app converts a legacy profile to the `subjects:` format the first time it edits the profile.
 
 ## Practice / assessment files
 
@@ -132,7 +148,7 @@ Never delete a question or an answer. A retry is a new file that links back to t
 ## Grade protocol (per answer)
 
 1. Pick up the question whose status is `answered`, and set it to `grading`.
-2. Spawn verifier sub-agents (Claude Code `Agent` tool), each with **only the question**, never the user's answer, justification or confidence:
+2. Spawn independent verifier sub-agents (in Claude Code, the `Agent` tool), each with **only the question**, never the user's answer, justification or confidence:
    - 2 for `choice` and `short` questions,
    - 3 for `long` questions or any ambiguous item.
 3. Each verifier returns its answer, its reasoning, and fact-checks of any claims (grammar rules, word meanings, kanji readings).
@@ -143,10 +159,11 @@ Never delete a question or an answer. A retry is a new file that links back to t
 6. Write the Feedback and Verification sections and set the question to `graded`.
 7. Update the syllabus mastery. Add review-queue items for `incorrect`, `partial`, `confidently-wrong` and `lucky-guess` answers (box 1). Append a session event.
 
-## Japanese text
+## Notation
 
-- **Ruby (furigana):** `{漢字|かんじ}`. The app renders it as `<ruby>`. The agent adds readings for any kanji above the user's current JLPT level.
-- Romaji is only for kana-stage learners.
+- **Ruby:** `{base|reading}`, for example `{漢字|かんじ}` or `{汉字|hànzì}`. The app renders it as `<ruby>`. The agent adds readings for characters above the user's current level.
+- Romanisation (romaji, pinyin, …) is only for learners still at the script stage, unless the standard says otherwise.
+- Standards may add notation rules for their language.
 
 ## Lessons
 
@@ -180,29 +197,30 @@ This uses Leitner boxes 1–5. The agent and the app update an item in place by 
 ## Attachment sidecar
 
 `<file>.md` sits next to the file. It is written by the app's Attach page.
-- Frontmatter: `kind: attachment`, `subject` (`english` | `japanese` | `general`), `file: <name>`, `original_name`, `added`, `author: user`.
+- Frontmatter: `kind: attachment`, `subject` (a subject id or `general`), `file: <name>`, `original_name`, `added`, `author: user`.
 - Body: `## User note` (verbatim) and `## Agent notes`, which the tutor appends to.
 
 ## Run transcripts
 
 `runs/<date>/<hhmmss>-<skill>-<id>.md` is written by the app's runner after every tutor run, including failed and cancelled ones.
-- Frontmatter: `kind: run`, `skill`, `status`, `created`, `ended`, `args`.
+- Frontmatter: `kind: run`, `skill`, `agent` (the adapter id, e.g. `claude-code`; absent in older transcripts), `status`, `created`, `ended`, `args`.
 - Body: the prompt, the list of tool steps, the tutor's messages and the result.
 
 ## Agent protocol
 
-When tutoring, Claude must:
+When tutoring, the agent must:
 
 1. Read `profile.md`, the relevant syllabus, today's and the previous session log, and open practice files before doing anything.
-1a. **The MEXT Research Student standards are the target.** `references/mext/standard-<subject>.md` defines what the user must reach.
+1a. **The subject's standard is the target.** The file named by the subject's `standard` field defines what the user must reach.
    - Assessments measure the user against it.
    - The syllabus is seeded from it.
    - Practice items mirror its formats and level.
-   - The past-paper sidecars supply real examples.
-   - Never present an official past-paper item as new practice. Full past papers are kept for timed mock exams.
-2. If the subject is not `assessed`, run or continue the assessment and nothing else.
+   - Source sidecars (such as past papers) supply real examples.
+   - Never present an official item as new practice. Full past papers are kept for timed mock exams.
+   - Anything not taken from official material is labelled as an estimate.
+2. If the subject has no standard, only the `standard` skill may run for it. If it is not `assessed`, run or continue the assessment and nothing else.
 3. Write every piece of output to the right file above. Chat replies are short pointers ("Wrote `lessons/english/conditionals.md`"), not the content itself.
 4. Grade only answers present in files, one question at a time, following §Grade protocol with blind verifier sub-agents. Never invent user answers, and never grade without verification.
 5. After grading: update syllabus mastery, add misses to `review/queue.md`, and update `profile.md` weak areas when the evidence supports it.
 6. Append a session event for every file created or graded, and a `## Summary` when the user ends the day.
-7. Explain in English. Japanese content follows the ruby rule. Match the user's level and aim toward the style of the MEXT Research Student English and Japanese tests.
+7. Explain in English unless the profile notes ask for another language. Follow §Notation. Match the user's level and aim toward the formats in the subject's standard.

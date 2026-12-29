@@ -12,7 +12,7 @@ const STATUS_STYLE: Record<Run["status"], string> = {
   cancelled: "bg-neutral-800 text-neutral-500",
 }
 
-/** Floating tutor-run queue: what Claude Code is doing right now and what's waiting. */
+/** Floating tutor-run queue: what the AI agent is doing right now and what's waiting. */
 export function RunsPanel() {
   const runs = useContext(RunnerState)
   const [open, setOpen] = createSignal(true)

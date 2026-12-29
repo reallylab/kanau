@@ -11,7 +11,7 @@ Follow CLAUDE.md §1 and `docs/study-format.md` §Grade protocol exactly. Steps:
 
 1. **Read** the file. Find `## Q<n> {#<question> ...}`. Its status should be `grading` (the app sets it). If it is `graded`, stop and report that. If its `### Answer` is empty, stop: never invent an answer.
 2. **Extract** the question: the prompt and the options only. Separately note the user's **Response**, **Confidence** and **Justification** (the lines prefixed `> ` are verbatim user text).
-3. **Spawn verifiers** with the Agent tool, in parallel, in one message:
+3. **Spawn verifiers**: independent sub-agents running in parallel (in Claude Code, the Agent tool, all in one message):
    - 2 verifiers for `type=choice` and `type=short`; 3 for `type=long` or anything ambiguous.
    - Give each verifier ONLY the question text and options, plus: "Solve this independently. Give your answer, your reasoning, and fact-check any rule, meaning, reading or grammar point you rely on. Say if the item is ambiguous or has more than one defensible answer."
    - **Never** include the user's answer, confidence or justification in a verifier prompt.
@@ -23,12 +23,12 @@ Follow CLAUDE.md §1 and `docs/study-format.md` §Grade protocol exactly. Steps:
    - Under `### Feedback` (create the heading after the Answer section if missing):
      `**Result:** <verdict>`
      `**Calibration:** <label>`
-     then the explanation: why the expected answer is right, what the user got right or wrong, a direct response to their justification, and one short tip or memory hook. Japanese uses `{漢字|かんじ}` ruby for kanji above the user's level. Explain in English.
+     then the explanation: why the expected answer is right, what the user got right or wrong, a direct response to their justification, and one short tip or memory hook. Follow the notation rules in `docs/study-format.md` (for example, ruby for kanji and hanzi above the user's level). Explain in English.
    - Under `### Verification`: one bullet per verifier (`- **Verifier A:** <answer> — <reasoning, 1–3 sentences>`), then `- **Agreement:** k/n`.
    - Change the heading's `status=grading` to `status=graded`.
    - Update the frontmatter `status` too: `graded` if every question is now graded, otherwise `in-progress`.
 7. **If every question in the file is now graded**, append `## Summary` at the end of the file: score, a calibration overview (confidence vs results) and topics to review.
-8. **Progress** (only when the subject is assessed, i.e. this is not an assessment file):
+8. **Progress** (only when the subject is assessed, i.e. this is not an assessment file; the subject id is the file's frontmatter `subject`):
    - Update the topic's mastery (0–5) and `last:` date in `study/syllabus/<subject>.md`.
    - For `incorrect`, `partial`, `confidently-wrong` or `lucky-guess`, append to `study/review/queue.md` (create it with frontmatter `kind: review` if missing): `- [ ] due: <tomorrow> · box: 1 · src: <file> #<question> · <short prompt>`
 9. **Session log:** append `## HH:MM — Graded <QUESTION>: <file> — <verdict>` to `study/sessions/<today>.md`, appending only.
