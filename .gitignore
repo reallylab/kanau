@@ -1,0 +1,17 @@
+# Build and dependencies
+node_modules
+dist
+*.local
+.DS_Store
+.env
+.env.*
+
+# Claude Code local settings (machine-specific, may hold permissions)
+.claude/settings.local.json
+
+# Personal study data: everything under study/ except the shared references
+study/*
+!study/references/
+# Past-paper PDFs are JASSO material: keep them local and re-download from
+# studyinjapan.go.jp. The sidecar notes (*.pdf.md) and standards stay tracked.
+study/references/**/*.pdf

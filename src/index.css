@@ -1,0 +1,52 @@
+/* ui-sdk layer order first, then Tailwind, then ui-sdk styles between Tailwind's base and utilities. */
+@import "@ui-sdk/core/layer.css";
+@import "tailwindcss";
+@import "@ui-sdk/core/web.css" layer(components);
+@plugin "@tailwindcss/typography";
+
+@layer components {
+  /* Dark mode (CLAUDE.md §2 Theme). ui-sdk's light-dark() tokens follow color-scheme. */
+  :root {
+    color-scheme: dark;
+    background: var(--color-neutral-950);
+  }
+
+  /* ui-sdk underlines and recolours every <a>. App links are styled with utilities instead;
+     markdown links keep their look via `prose` (utilities layer). */
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+}
+
+/* Nothing picked yet: ui-sdk leaves the indicator unmeasured, hide it. */
+[data-slot="segmented-control-indicator"]:not([data-visible]) {
+  display: none;
+}
+
+/* Furigana from `{漢字|かんじ}` */
+.prose rt {
+  font-size: 0.6em;
+  color: var(--color-neutral-400);
+}
+
+/* Question status badges on rendered headings: `## Q1 {#q1 type=choice status=graded}` */
+.prose h2[data-status]::after {
+  content: attr(data-status);
+  margin-left: 0.75rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 9999px;
+  font-size: 0.7rem;
+  font-weight: 500;
+  vertical-align: middle;
+  background: var(--color-neutral-800);
+  color: var(--color-neutral-300);
+}
+.prose h2[data-status="graded"]::after {
+  background: --alpha(var(--color-emerald-500) / 20%);
+  color: var(--color-emerald-300);
+}
+.prose h2[data-status="grading"]::after {
+  background: --alpha(var(--color-amber-500) / 20%);
+  color: var(--color-amber-300);
+}
