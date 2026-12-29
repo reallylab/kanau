@@ -101,8 +101,15 @@ function daysUntil(date: string | null, today: string): number | null {
   return Number.isNaN(ms) ? null : Math.round(ms / 86_400_000)
 }
 
-async function status(s: SubjectConfig, today: string): Promise<SubjectStatus> {
-  return { ...s, daysLeft: daysUntil(s.date, today), hasStandard: (await statOrNull(s.standard)) !== null }
+async function status(s: SubjectConfig, today: string, practice: PracticeSummary[]): Promise<SubjectStatus> {
+  return {
+    ...s,
+    daysLeft: daysUntil(s.date, today),
+    hasStandard: (await statOrNull(s.standard)) !== null,
+    gradedRounds: practice
+      .filter((p) => p.subject === s.id && p.kind === "assessment" && p.status === "graded")
+      .map((p) => p.path),
+  }
 }
 
 export async function getToday(): Promise<Today> {
@@ -110,16 +117,17 @@ export async function getToday(): Promise<Today> {
   const date = localDate()
   const profileSrc = await readText("profile.md")
   const fm = profileSrc ? splitFrontmatter(profileSrc).frontmatter : {}
-  const subjects = await Promise.all(parseSubjects(fm).map((s) => status(s, date)))
+  const practiceFiles = (await walk("practice")).filter((f) => f.endsWith(".md"))
+  const practice = (await Promise.all(practiceFiles.map(summarizePractice))).filter(
+    (p): p is PracticeSummary => p !== null,
+  )
+  const subjects = await Promise.all(parseSubjects(fm).map((s) => status(s, date, practice)))
 
   const upcoming = subjects
     .filter((s) => s.date && s.daysLeft !== null && s.daysLeft >= 0)
     .sort((a, b) => a.daysLeft! - b.daysLeft!)[0]
 
-  const practiceFiles = (await walk("practice")).filter((f) => f.endsWith(".md"))
-  const openPractice = (await Promise.all(practiceFiles.map(summarizePractice)))
-    .filter((p): p is PracticeSummary => p !== null && p.status !== "graded")
-    .reverse()
+  const openPractice = practice.filter((p) => p.status !== "graded").reverse()
 
   const recentSessions = (await walk("sessions"))
     .filter((f) => /\d{4}-\d{2}-\d{2}\.md$/.test(f))

@@ -44,6 +44,8 @@ export type SubjectConfig = {
 export type SubjectStatus = SubjectConfig & {
   daysLeft: number | null
   hasStandard: boolean
+  /** Fully graded assessment rounds for this subject, oldest first (vault paths). */
+  gradedRounds: string[]
 }
 
 /** Input of the add/edit subject form. `id` is set when editing, derived from `name` when adding. */

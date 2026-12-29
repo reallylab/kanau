@@ -137,6 +137,7 @@ function SubjectCard(props: { status: SubjectStatus; open: PracticeSummary[] }) 
   const runs = useContext(RunnerState)
   const [topic, setTopic] = createSignal("")
   const id = () => props.status.id
+  const rounds = () => props.status.gradedRounds.length
   const openAssessment = () => props.open.find((p) => p.subject === id() && p.kind === "assessment")
   const busy = (skill: string) =>
     runs().some((r) => r.skill === skill && r.args.subject === id() && (r.status === "queued" || r.status === "running"))
@@ -181,14 +182,43 @@ function SubjectCard(props: { status: SubjectStatus; open: PracticeSummary[] }) 
         </Match>
         <Match when={!props.status.assessed}>
           <div class="flex flex-col gap-3">
-            <p class="text-copy-14 text-gray-900">
-              Assessment comes first: a few adaptive rounds measured against your standard.
-            </p>
+            <Show
+              when={!openAssessment() && rounds() > 0}
+              fallback={
+                <p class="text-copy-14 text-gray-900">
+                  Assessment comes first: a few adaptive rounds measured against your standard.
+                </p>
+              }
+            >
+              <div class="flex flex-col gap-1">
+                <p class="flex items-center gap-2 text-label-14 font-medium">
+                  <Badge color="blue">
+                    Round {rounds()} graded
+                  </Badge>
+                  <a
+                    href={`/library/${props.status.gradedRounds[rounds() - 1]}`}
+                    class="text-label-13 font-normal text-gray-900 underline hover:text-gray-1000"
+                  >
+                    See results
+                  </a>
+                </p>
+                <p class="text-copy-14 text-gray-900">
+                  Not finished yet. Continue and the tutor reviews your results, then either writes round{" "}
+                  {rounds() + 1} or finishes the assessment and sets your level.
+                </p>
+              </div>
+            </Show>
             <Show
               when={openAssessment()}
               fallback={
                 <ActionButton variant="default" disabled={busy("assess")} onAction={() => startRun("assess", { subject: id() })}>
-                  {busy("assess") ? "Preparing assessment…" : "Start assessment"}
+                  {busy("assess")
+                    ? rounds() > 0
+                      ? `Reviewing round ${rounds()}…`
+                      : "Preparing assessment…"
+                    : rounds() > 0
+                      ? "Continue assessment"
+                      : "Start assessment"}
                 </ActionButton>
               }
             >
