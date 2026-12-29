@@ -138,3 +138,37 @@ export type Run = {
 }
 
 export type HubEvent = { type: "files"; paths: string[] } | { type: "runs"; runs: Run[] }
+
+// ── Progress (derived from practice files and syllabi; nothing is stored) ──
+
+export type GradeResult = "correct" | "partial" | "incorrect" | "uncertain"
+
+/** One graded answer, read from a practice or assessment file. */
+export type GradedItem = {
+  subject: string
+  kind: "practice" | "assessment"
+  file: string
+  question: string
+  /** YYYY-MM-DD the answer was submitted (falls back to the file's `created`). */
+  date: string
+  confidence: number | null
+  result: GradeResult
+  calibration: string | null
+  slug: string | null
+}
+
+/** One syllabus topic line: `- [slug] Title — mastery: 2/5 — last: 2026-12-29`. */
+export type MasteryTopic = {
+  area: string
+  slug: string
+  title: string
+  mastery: number
+  last: string | null
+}
+
+export type Progress = {
+  subjects: { id: string; name: string }[]
+  items: GradedItem[]
+  /** Syllabus topics by subject id; empty for a subject without a syllabus yet. */
+  mastery: Record<string, MasteryTopic[]>
+}

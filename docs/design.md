@@ -106,7 +106,7 @@ Files are uploaded in the app into `study/attachments/YYYY-MM-DD/`. Each one get
 | `/lessons/[...path]` | Read a lesson |
 | `/practice/[...path]` | Answer a question set, then see feedback |
 | `/review` | Spaced-repetition queue |
-| `/progress` | Syllabus mastery per subject, calibration chart, history |
+| `/progress` | Accuracy over time, confidence calibration, results by topic, syllabus mastery. Derived from practice files and syllabi on every load; nothing is stored |
 | `/library` | Browse everything in `study/`, including attachments |
 | `/sessions/[date]` | Day log |
 
@@ -123,8 +123,9 @@ Files are uploaded in the app into `study/attachments/YYYY-MM-DD/`. Each one get
 2. ✅ Practice answering in the app (answer, confidence and justification written to files), attachment upload, profile editing.
 3. ✅ Runner (queue, live progress, transcripts) and tutor skills: assess, plan, lesson, practice, grade (with verifier sub-agents). Every skill has a button in the app.
 4. ✅ Configurable subjects (goal, date, standard), the `standard` skill, agent adapters.
-5. Review queue, progress and calibration views, plan tuning.
-6. More agent adapters. Shared standards for common exams (JLPT, HSK, …) contributed under `study/references/`.
+5. ✅ Progress page: accuracy over time, confidence calibration, results by topic, syllabus mastery.
+6. Review queue view, plan tuning.
+7. More agent adapters. Shared standards for common exams (JLPT, HSK, …) contributed under `study/references/`.
 
 ## Decisions
 

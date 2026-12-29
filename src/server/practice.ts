@@ -2,7 +2,7 @@
 // Format: docs/study-format.md §Practice / assessment files
 import { promises as fs } from "node:fs"
 import path from "node:path"
-import type { Answer, PracticeSet, Question, QuestionStatus } from "../lib/vault-types.ts"
+import type { Answer, GradedItem, GradeResult, PracticeSet, Question, QuestionStatus } from "../lib/vault-types.ts"
 import { readText, resolveStudyPath, writeAtomic } from "./fs.ts"
 import { firstHeading, renderMarkdown, splitFrontmatter } from "./markdown.ts"
 
@@ -123,6 +123,40 @@ export async function loadPractice(rel: string): Promise<PracticeSet | null> {
     questions: questions.map((q) => toQuestion(q, rel)),
     summaryHtml: tail.trim() ? renderMarkdown(tail, rel) : null,
   }
+}
+
+const RESULTS: GradeResult[] = ["correct", "partial", "incorrect", "uncertain"]
+
+/** Graded answers in one practice/assessment file, for the Progress page. */
+export function gradedItems(rel: string, source: string): GradedItem[] {
+  const { frontmatter, body } = splitFrontmatter(source)
+  const kind = frontmatter.kind === "assessment" ? "assessment" : "practice"
+  const subject = String(frontmatter.subject ?? "")
+  const created = /^\d{4}-\d{2}-\d{2}/.exec(String(frontmatter.created ?? ""))?.[0] ?? null
+  const items: GradedItem[] = []
+  for (const raw of splitBody(body).questions) {
+    if (raw.attrs.status !== "graded") continue
+    const parts = subsections(raw.lines)
+    const feedback = parts.feedback ?? ""
+    const result = /\*\*Result:\*\*\s*([\w-]+)/i.exec(feedback)?.[1]?.toLowerCase() as GradeResult | undefined
+    if (!result || !RESULTS.includes(result)) continue
+    const answer = parseAnswer(parts.answer ?? "")
+    const date = answer?.answeredAt?.slice(0, 10) ?? created
+    if (!date) continue
+    items.push({
+      subject,
+      kind,
+      file: rel,
+      question: raw.id,
+      date,
+      confidence: answer?.confidence ?? null,
+      result,
+      calibration: /\*\*Calibration:\*\*\s*([\w-]+)/i.exec(feedback)?.[1]?.toLowerCase() ?? null,
+      // `slug:` per the skills; early assessment files wrote `tag:` instead.
+      slug: /<!--[^>]*?\b(?:slug|tag):\s*([\w-]+)/.exec(parts.prompt)?.[1] ?? null,
+    })
+  }
+  return items
 }
 
 /**

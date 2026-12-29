@@ -124,6 +124,8 @@ Explanation addressing the answer AND the justification...
   - The app sets `answered` on submit.
   - The runner sets `grading` when a run picks the question up.
   - The agent sets `graded` when done.
+**Topic tag** (written by the agent): a hidden `<!-- slug: <topic-slug> -->` comment in the prompt, matching a syllabus slug. The Progress page groups results by it. Older files that wrote `<!-- tag: <slug> · level: … -->` are still read.
+
 - The set-level `status` is derived: `open` while every question is open, `graded` when all are graded, otherwise `in-progress`.
 
 **Answer** (written by the app, verbatim, on submit):

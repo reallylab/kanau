@@ -7,6 +7,7 @@ import "./index.css"
 
 const NAV = [
   { href: "/", label: "Today" },
+  { href: "/progress", label: "Progress" },
   { href: "/library", label: "Library" },
   { href: "/attach", label: "Attach" },
   { href: "/profile", label: "Profile" },
